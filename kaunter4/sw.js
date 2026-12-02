@@ -1,5 +1,100 @@
-const C='k4-v1.3.0',F=['./','index.html','cards.js?v=1.3.0','game.js?v=1.3.0','manifest.json','icon.svg','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.allSettled(F.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r.ok&&c.put(u,r))))));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET'||!r.url.startsWith(self.location.origin))return;
-e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r,{ignoreSearch:false}).then(m=>m||caches.match(r,{ignoreSearch:true}))))});
+const VERSION = "1.4.0";
+const CACHE = `k4-v${VERSION}`;
+const CORE = [
+  "./",
+  "index.html",
+  "cards.js?v=1.4.0",
+  "balance.js?v=1.4.0",
+  "game.js?v=1.4.0",
+  "enhancements.js?v=1.4.0",
+  "enhancements.css?v=1.4.0",
+  "manifest.json",
+  "icon.svg",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+];
+const AUDIO = [
+  "audio/ac.mp3",
+  "audio/alarm.mp3",
+  "audio/bad.mp3",
+  "audio/bell.mp3",
+  "audio/bgm.mp3",
+  "audio/chime.mp3",
+  "audio/drip.mp3",
+  "audio/kompang.mp3",
+  "audio/sigh.mp3",
+  "audio/stamp.mp3",
+  "audio/type.mp3",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(
+        CORE.map((url) => new Request(url, { cache: "reload" })),
+      );
+      await Promise.allSettled(
+        AUDIO.map(async (url) => {
+          const response = await fetch(new Request(url, { cache: "reload" }));
+          if (response.ok) await cache.put(url, response);
+        }),
+      );
+    })(),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith("k4-") && key !== CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || !request.url.startsWith(self.location.origin))
+    return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+          if (response.ok)
+            (await caches.open(CACHE)).put(request, response.clone());
+          return response;
+        } catch {
+          return (
+            (await caches.match(request)) ||
+            (await caches.match("./")) ||
+            (await caches.match("index.html"))
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  event.respondWith(
+    (async () => {
+      const cached =
+        (await caches.match(request, { ignoreSearch: false })) ||
+        (await caches.match(request, { ignoreSearch: true }));
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok)
+        (await caches.open(CACHE)).put(request, response.clone());
+      return response;
+    })(),
+  );
+});

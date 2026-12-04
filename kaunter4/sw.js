@@ -1,13 +1,16 @@
-const VERSION = "1.4.0";
+const VERSION = "2.0.1";
 const CACHE = `k4-v${VERSION}`;
 const CORE = [
   "./",
   "index.html",
-  "cards.js?v=1.4.0",
-  "balance.js?v=1.4.0",
-  "game.js?v=1.4.0",
-  "enhancements.js?v=1.4.0",
-  "enhancements.css?v=1.4.0",
+  "cards.js?v=2.0.1",
+  "balance.js?v=2.0.1",
+  "game.js?v=2.0.1",
+  "enhancements.js?v=2.0.1",
+  "enhancements.css?v=2.0.1",
+  "visual-overhaul.js?v=2.0.1",
+  "visual-overhaul.css?v=2.0.1",
+  "art/office-scene.webp",
   "manifest.json",
   "icon.svg",
   "icon-192.png",

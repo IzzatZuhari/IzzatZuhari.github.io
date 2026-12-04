@@ -1,9 +1,9 @@
-/* Kaunter 4 v1.4 enhancement layer. Kept readable for maintenance. */
+/* Kaunter 4 v2.0 enhancement layer. Kept readable for maintenance. */
 (() => {
   "use strict";
 
   const K4 = {
-    version: "1.4.0",
+    version: "2.0.1",
     nativeRandom: Math.random,
     seeded: false,
     effectsVolume: Number(localStorage.k4EffectsVolume ?? 0.8),

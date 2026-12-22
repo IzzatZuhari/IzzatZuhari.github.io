@@ -143,7 +143,8 @@ kbd .ic{width:14px;height:14px}
    <div class="gb">
     <div class="sign"><h2><svg class="ic"><use href="#i-route"/></svg>Laluan</h2>
      <div class="routeviz"><b>JB</b><span class="ln"></span><b>BKH</b></div>
-     <div class="chips"><span class="chip"><svg class="ic"><use href="#i-pin"/></svg>37 checkpoint</span><span class="chip"><svg class="ic"><use href="#i-clock"/></svg>± 13 minit</span><span class="chip"><svg class="ic"><use href="#i-coffee"/></svg>9 R&amp;R</span><span class="chip"><svg class="ic"><use href="#i-route"/></svg>2–4 lorong sebenar</span><span class="chip"><svg class="ic"><use href="#i-cloud"/></svg>Cuaca rawak</span></div>
+     <div class="chips"><span class="chip"><svg class="ic"><use href="#i-pin"/></svg>37 checkpoint</span><span class="chip"><svg class="ic"><use href="#i-clock"/></svg>± 13 minit</span><span class="chip"><svg class="ic"><use href="#i-coffee"/></svg>9 R&amp;R</span><span class="chip"><svg class="ic"><use href="#i-route"/></svg>2–4 lorong sebenar</span><span class="chip"><svg class="ic"><use href="#i-cloud"/></svg><span id="wxChip">Cuaca rawak</span></span></div>
+     <p class="keys" style="margin:8px 0 0;font-size:12px">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>). Forecast codes are adapted to the game’s skies and rainfall.</p>
     </div>
     <div class="sign cta">
      <button class="opt inline platechip" id="plateChip"><span class="row" style="gap:8px"><svg class="ic"><use href="#i-plate"/></svg>Plat kereta</span><span class="plate-mini" id="plateMini">—</span></button>
@@ -1266,9 +1267,29 @@ function applyWeather(a,b,t){
   rain.visible=w==='rain'}
 }
 function setWeather(w){wFrom=wTo=w;wT=1;discW='';applyWeather(w,w,1);bakeEnv();wNext=120+(MP.on&&MP.wr?MP.wr():Math.random())*90}
-function setupWeather(){setWeather(randomW())}
+// Live weather (Open-Meteo), solo play only: multiplayer keeps the shared random seed so everyone sees one sky
+const LIVE={data:null,at:0,pts:[[0,1.49,103.74],[182,2.27,102.23],[300,3.05,101.70],[500,4.60,101.09],[650,5.33,100.43],[805,6.52,100.42]]};
+function liveFetch(){
+ if(Date.now()-LIVE.at<600000)return;LIVE.at=Date.now();
+ const col=i=>LIVE.pts.map(p=>p[i]).join(',');
+ fetch(`https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&current=weather_code,precipitation,is_day&timezone=Asia%2FKuala_Lumpur`)
+  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{LIVE.data=j.map(x=>x.current);$('wxChip').textContent='Cuaca langsung'}).catch(()=>{});
+}
+function liveWx(at){
+ if(MP.on||!LIVE.data)return null;
+ const km=at??(player?player.s/KM:0);let n=0;LIVE.pts.forEach((p,i)=>{if(Math.abs(p[0]-km)<Math.abs(LIVE.pts[n][0]-km))n=i});
+ const c=LIVE.data[n],h=+c.time.slice(11,13),code=c.weather_code;
+ // WMO codes from 51 up mostly mean rain or storms
+ const sky=code>=51?'rain':!c.is_day?'night':(h<8||h>=18)?'sunset':'day';
+ // light drizzle draws fewer drops, heavy rain or thunderstorm draws all of them
+ const wet=code>=95||c.precipitation>=2?1:code>=61?.65:.35;
+ return{sky,wet};
+}
+function rainAmount(w){rainGeo.setDrawRange(0,Math.round(RN*w)*2)}
+function setupWeather(){liveFetch();const l=liveWx(0);rainAmount(l?l.wet:1);setWeather(l?l.sky:randomW())}
 function updateWeather(dt){
  if(wT<1){wT=Math.min(1,wT+dt/6);applyWeather(wFrom,wTo,wT);if(!wBaked&&wT>=.5){bakeEnv();wBaked=true}if(wT>=1)bakeEnv();return}
+ if(!MP.on){liveFetch();const l=liveWx();if(l){rainAmount(l.wet);if(l.sky!==curW){wFrom=curW;wTo=l.sky;wT=0;wBaked=false;popup('Cuaca bertukar: '+WX[wTo].name,'#e6f2ff')}return}}
  wNext-=dt;if(wNext<=0){wFrom=curW;wTo=randomW(curW);wT=0;wBaked=false;wNext=120+(MP.on&&MP.wr?MP.wr():Math.random())*90;popup('Cuaca bertukar: '+WX[wTo].name,'#e6f2ff')}
 }
 // rain
@@ -2100,6 +2121,7 @@ $('backRoom').onclick=mpBackToRoom;
 window.__lumba={makePolice,flashPolice,POL,polSpawn,MP,mpSpawn,wx:()=>({curW,wFrom,wTo,wT}),forceW:()=>{wNext=0},get traffic(){return traffic},scene,renderer,bakeEnv,start:startRace,sel,get state(){return state},step,render,get player(){return player}};
 renderMenu();
 requestAnimationFrame(loop);
+liveFetch();
 }
 </script>
 </body>

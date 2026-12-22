@@ -134,7 +134,7 @@ kbd .ic{width:14px;height:14px}
 
 <section class="screen" id="menu">
  <div class="wrap">
-  <div class="brand"><span class="shield">E1</span><h1>LANGGAR LARI</h1><p>Lumba dari Johor Bahru ke Bukit Kayu Hitam. Elak trafik, kumpul nitro, singgah R&amp;R bila perlu, dan sampai Plaza Tol dulu.</p></div>
+  <div class="brand"><span class="shield">E1</span><h1>LANGGAR LARI</h1><p id="brandSub">Lumba dari Johor Bahru ke Bukit Kayu Hitam. Elak trafik, kumpul nitro, singgah R&amp;R bila perlu, dan sampai Plaza Tol dulu.</p></div>
   <div class="mgrid">
    <div class="ga">
     <div class="sign"><h2><svg class="ic"><use href="#i-car"/></svg>Pilih kereta</h2><div class="grid" id="cars"></div><div class="swatches" id="colors"></div></div>
@@ -142,6 +142,7 @@ kbd .ic{width:14px;height:14px}
    </div>
    <div class="gb">
     <div class="sign"><h2><svg class="ic"><use href="#i-route"/></svg>Laluan</h2>
+     <div class="row" style="margin-bottom:10px"><button class="opt inline" data-dir="0">Utara</button><button class="opt inline" data-dir="1">Selatan</button></div>
      <div class="routeviz"><b>JB</b><span class="ln"></span><b>BKH</b></div>
      <div class="chips"><span class="chip"><svg class="ic"><use href="#i-pin"/></svg>37 checkpoint</span><span class="chip"><svg class="ic"><use href="#i-clock"/></svg>± 13 minit</span><span class="chip"><svg class="ic"><use href="#i-coffee"/></svg>9 R&amp;R</span><span class="chip"><svg class="ic"><use href="#i-route"/></svg>2–4 lorong sebenar</span><span class="chip"><svg class="ic"><use href="#i-cloud"/></svg><span id="wxChip">Cuaca rawak</span></span></div>
      <p class="keys" style="margin:8px 0 0;font-size:12px">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>). Forecast codes are adapted to the game’s skies and rainfall.</p>
@@ -152,7 +153,7 @@ kbd .ic{width:14px;height:14px}
      <button class="go cyan wide" id="mpBtn"><svg class="ic"><use href="#i-users"/></svg>Multiplayer</button>
      <p class="keys" id="best" style="margin:0"></p>
     </div>
-    <div class="sign"><h2><svg class="ic"><use href="#i-trophy"/></svg>Papan Rekod · JB → BKH</h2><div class="lb" id="lbMenu"><p class="keys" style="margin:0">Memuatkan rekod…</p></div><p class="lbnote" id="lbNoteMenu"></p></div>
+    <div class="sign"><h2><svg class="ic"><use href="#i-trophy"/></svg><span id="lbHead">Papan Rekod · JB → BKH</span></h2><div class="lb" id="lbMenu"><p class="keys" style="margin:0">Memuatkan rekod…</p></div><p class="lbnote" id="lbNoteMenu"></p></div>
    </div>
    <div class="gc">
     <div class="sign"><h2><svg class="ic"><use href="#i-keyboard"/></svg>Arahan</h2>
@@ -422,7 +423,7 @@ $('menu').addEventListener('click',e=>{
  try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
  if(t.id!=='start')renderMenu();
 });
-function bestKey(){return `lumba-best-e1-0-${sel.mode}`}
+function bestKey(){return `lumba-best-e1-${DIR?'s':0}-${sel.mode}`}
 function getBest(){try{return +localStorage.getItem(bestKey())||0}catch(e){return 0}}
 function fmt(t){const m=Math.floor(t/60),s=t-m*60;return `${m}:${s<10?'0':''}${s.toFixed(1)}`}
 
@@ -541,7 +542,7 @@ const STATES=[['Johor',0,'JHR'],['Melaka',182,'MLK'],['Negeri Sembilan',232,'NSN
 const STARTS=[['Johor Bahru',0],['Seremban',262.2],['Rawang',360.3],['Ipoh',524.9],['Sungai Petani',706.6]];
 function stateAt(km){let r=STATES[0];for(const s of STATES)if(km>=s[1])r=s;return r}
 function regionAt(km){
- const st=stateAt(km)[0];
+ const st=stateAt(km)[0];km=northKm(km);
  const base={palm:.85,trees:.7,hill:'#2f6d3a',karst:false,city:0,kampung:.06,paddy:false,ground:'#ffffff'};
  if(st==='Melaka')Object.assign(base,{palm:.6,kampung:.25,hill:'#3d7a44'});
  if(st==='Negeri Sembilan')Object.assign(base,{palm:.45,trees:.8,kampung:.12,hill:'#2c6a36'});
@@ -592,6 +593,33 @@ function laneTrans(s,pad=320){return LSEC.some((c,i)=>i&&Math.abs(s-c.s)<pad)}
 
 // ---------- R&R (rest & service areas on the left) ----------
 const RNR=[['Machap',64],['Ayer Keroh',187],['Seremban',247],['Rawang',338],['Tapah',420],['Sungai Perak',492],['Gunung Semanggol',572],['Juru',654],['Gurun',735]].map(([name,km])=>({name,km,s:Math.round(km*KM)}));
+// ---------- ROUTE DIRECTION (0 north, 1 south): southbound mirrors the northbound data ----------
+let DIR=0;const END=CPS[CPS.length-1][1];
+const NORTH={cps:CPS.slice(),states:STATES.slice(),lanes:LSEC.slice(),rnr:RNR.slice(),starts:STARTS.slice()};
+const DEST=()=>DIR?'Johor Bahru':'Bukit Kayu Hitam',ORIGIN=()=>DIR?'Bukit Kayu Hitam':'Johor Bahru';
+const northKm=km=>DIR?END-km:km,lbStore=()=>DIR?'lumba-lb-s':'lumba-lb';
+// sections run from their start km to the next one, so mirroring starts each at END minus its old end
+const mirror=(list,at,make)=>list.map((x,i)=>make(x,i+1<list.length?END-at(list[i+1]):0)).reverse();
+function setRoute(d){
+ DIR=d?1:0;const N=NORTH,put=(a,v)=>a.splice(0,a.length,...v);
+ put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),['Johor Bahru',END]]:N.cps);
+ put(STATES,DIR?mirror(N.states,x=>x[1],(x,km)=>[x[0],km,x[2]]):N.states);
+ put(LSEC,DIR?mirror(N.lanes,x=>x.km,(x,km)=>({km,s:Math.round(km*KM),n:x.n})):N.lanes);
+ put(RNR,DIR?N.rnr.map(r=>({name:r.name,km:END-r.km,s:Math.round((END-r.km)*KM)})).reverse():N.rnr);
+ put(STARTS,DIR?[['Bukit Kayu Hitam',0]]:N.starts);
+}
+function routeUI(){
+ const a=DIR?'BKH':'JB',b=DIR?'JB':'BKH';
+ document.querySelector('.routeviz').innerHTML=`<b>${a}</b><span class="ln"></span><b>${b}</b>`;
+ $('lbHead').textContent=`Papan Rekod · ${a} → ${b}`;
+ $('brandSub').textContent=$('brandSub').textContent.replace(/dari .*? ke .*?\./,`dari ${ORIGIN()} ke ${DEST()}.`);
+ document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.dir===DIR));
+}
+function pickRoute(d){
+ setRoute(d);sel.dir=DIR;try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
+ try{LB.local=JSON.parse(localStorage.getItem(lbStore())||'[]').filter(x=>x&&typeof x==='object')}catch(e){LB.local=[]}
+ routeUI();renderLB();renderMenu();idle.ready=false;
+}
 const RA=-170,RB=-70,RC=150,RD=250,RW=-16; // taper in, full lane, full end, taper out, outer edge
 function rnrAt(s,pad=0){for(const r of RNR)if(s>=r.s+RA-pad&&s<=r.s+RD+pad)return r;return null}
 function rnrEdge(s){const L=leftEdge(s),r=rnrAt(s);if(!r)return L;const x=s-r.s;let t=x<RB?(x-RA)/(RB-RA):x>RC?1-(x-RC)/(RD-RC):1;t=Math.max(0,Math.min(1,t));t=t*t*(3-2*t);return L+(RW+8.6)*t}
@@ -690,7 +718,7 @@ function buildWorld(){
   if(last){
    const g=new THREE.Group();g.position.copy(toWorld(c.s,0));g.rotation.y=yawAt(c.s);
    const roof=new THREE.Mesh(new THREE.BoxGeometry(26,1.6,10),new THREE.MeshStandardMaterial({color:'#f2c21b'}));roof.position.y=7;g.add(roof);
-   const sm=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:signTex('TAMAT · FINISH','PLAZA TOL '+c.name.toUpperCase(),'Selamat sampai ke utara','#1a1a1a')}));sm.position.set(0,7,5.05);g.add(sm);
+   const sm=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:signTex('TAMAT · FINISH','PLAZA TOL '+c.name.toUpperCase(),'Selamat sampai ke '+(DIR?'selatan':'utara'),'#1a1a1a')}));sm.position.set(0,7,5.05);g.add(sm);
    for(const x of [-12,-6,0,6,12]){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,6.2,4),new THREE.MeshStandardMaterial({color:'#e9e6dc'}));b.position.set(x,3.1,0);g.add(b)}
    const fl=new THREE.Mesh(new THREE.PlaneGeometry(17,2),new THREE.MeshBasicMaterial({map:canvasTex(256,32,(q,w,h)=>{for(let x=0;x<16;x++)for(let y=0;y<2;y++){q.fillStyle=(x+y)%2?'#111':'#fff';q.fillRect(x*16,y*16,16,16)}})}));
    fl.rotation.x=-Math.PI/2;fl.position.set(0,.03,8);g.add(fl);holder.add(g);
@@ -1026,7 +1054,7 @@ function drawInfo(){
  g.fillStyle='#ffffff';g.font='800 26px "Barlow Condensed", sans-serif';g.fillText(cp.name,110,78,200);
  g.fillStyle='#ffcc1a';g.font='800 22px "Barlow Condensed", sans-serif';g.fillText(Math.max(0,(cp.s-(player?player.s:0))/1000).toFixed(2)+' km',110,104);
  g.fillStyle='#8fb0c8';g.font='600 13px Barlow, sans-serif';g.fillText(stateAt(km)[0]+' · cuaca '+(WX[curW]?WX[curW].name.toLowerCase():''),110,130);
- g.fillText('Ke Bukit Kayu Hitam: '+Math.max(0,805-km).toFixed(0)+' km',110,152);
+ g.fillText('Ke '+DEST()+': '+Math.max(0,805-km).toFixed(0)+' km',110,152);
  infoTex.needsUpdate=true;
 }
 let interiorProto=null;
@@ -1277,7 +1305,7 @@ function liveFetch(){
 }
 function liveWx(at){
  if(MP.on||!LIVE.data)return null;
- const km=at??(player?player.s/KM:0);let n=0;LIVE.pts.forEach((p,i)=>{if(Math.abs(p[0]-km)<Math.abs(LIVE.pts[n][0]-km))n=i});
+ const km=northKm(at??(player?player.s/KM:0));let n=0;LIVE.pts.forEach((p,i)=>{if(Math.abs(p[0]-km)<Math.abs(LIVE.pts[n][0]-km))n=i});
  const c=LIVE.data[n],h=+c.time.slice(11,13),code=c.weather_code;
  // WMO codes from 51 up mostly mean rain or storms
  const sky=code>=51?'rain':!c.is_day?'night':(h<8||h>=18)?'sunset':'day';
@@ -1321,7 +1349,7 @@ function startRace(){
  const span=R.len-s0,pct=x=>((x-s0)/span*100).toFixed(2);
  {const sts=STATES.filter(st=>st[1]*KM>s0+60&&st[1]*KM<R.len-60);
   $('track').innerHTML=`<div class="tkh"><span class="lbl2">Perjalanan</span>${ICON('route')}</div><div class="rail"><i id="tkFill"></i></div><div class="tkz" id="tkz">`+
-  `<em style="bottom:0%">JHR</em><em class="fin" style="bottom:100%">BKH</em>`+sts.map(st=>`<b style="bottom:${pct(st[1]*KM)}%"></b><em style="bottom:${pct(st[1]*KM)}%">${st[2]}</em>`).join('')+
+  `<em style="bottom:0%">${DIR?'BKH':'JHR'}</em><em class="fin" style="bottom:100%">${DIR?'JHR':'BKH'}</em>`+sts.map(st=>`<b style="bottom:${pct(st[1]*KM)}%"></b><em style="bottom:${pct(st[1]*KM)}%">${st[2]}</em>`).join('')+
   RNR.filter(r=>r.s>s0).map(r=>`<b style="bottom:${pct(r.s)}%;width:8px;left:51px;background:#5b8cff"></b>`).join('')+
   [player,...rivals].map((r,i)=>`<i class="dot${r.isPlayer?' me':''}" id="tk${i}" style="background:${r.color}"></i>`).join('')+`<div id="tnames"></div></div>`}
  $('menu').hidden=true;$('result').hidden=true;$('paused').hidden=true;$('hud').style.display='block';$('pauseBtn').style.display='flex';
@@ -1777,7 +1805,7 @@ function finish(reason){
  if(reason==='busted'){title='Ditangkap polis!';sub=`Anda ditahan di KM ${(player.s/KM).toFixed(1)}, ${stateAt(player.s/KM)[0]}, dan dikenakan saman RM300 kerana memandu berbahaya. Pecut dan elak polis kalau mereka mengejar.`}
  else if(reason==='broken'){title='Kereta rosak!';sub=`Enjin mati di KM ${(player.s/KM).toFixed(1)}, ${stateAt(player.s/KM)[0]}. Kurangkan langgaran untuk sampai ke garisan penamat.`}
  else if(sel.mode==='race'){const p=place();title=p===1?'Johan! 🏆':'Tempat ke-'+p;sub=p===1?'Anda sampai Plaza Tol dahulu.':'Cuba lagi untuk tempat pertama.'}
- else if(sel.mode==='dodge'){const km=(player.s-startS)/KM;title=won?'Sampai Bukit Kayu Hitam!':'Kemalangan!';sub=won?'Tanpa langgar sekali pun.':`Anda sempat ${km.toFixed(1)} km dan sampai ${stateAt(player.s/KM)[0]}.`;
+ else if(sel.mode==='dodge'){const km=(player.s-startS)/KM;title=won?'Sampai '+DEST()+'!':'Kemalangan!';sub=won?'Tanpa langgar sekali pun.':`Anda sempat ${km.toFixed(1)} km dan sampai ${stateAt(player.s/KM)[0]}.`;
   const b=getBest();if(km>b){try{localStorage.setItem(bestKey(),km)}catch(e){}sub+=' Rekod jarak baru!'}}
  else{title=won?'Berjaya!':'Masa tamat';sub=won?'Anda kejar semua checkpoint.':`Sampai ${checkpoints[Math.max(0,nextCp-1)].name}, ${stateAt(player.s/KM)[0]}.`}
  if(title.includes('🏆'))title='Johan!';
@@ -1786,7 +1814,7 @@ function finish(reason){
  if(won&&sel.mode==='race'){const id=MP.on&&MP.startedGo?MP.startedGo+'-'+lbKey(nick,myPlate):'s'+Date.now().toString(36)+(Math.random()*1e6|0);lbRecord({id,n:cleanNick(nick),pl:myPlate,t:+raceT.toFixed(2),car:sel.car,mp:MP.on?1:0},true)}
  const rows=[['Masa',fmt(raceT)+rec],['Laju maksimum',Math.round(maxSpd)+' km/j'],['Purata',Math.round(player.s/Math.max(raceT,1)*3.6)+' km/j'],['Nyaris (near miss)',nearMiss],['Kerosakan',Math.round(player.dmg||0)+'%'],['Langgar',hits]];
  if(sel.mode==='race')finishOrder.concat([player,...rivals].filter(r=>!finishOrder.includes(r)).sort((a,b)=>b.s-a.s)).forEach((r,i)=>rows.push([`${i+1}. ${r.name}`,r.finished?fmt(r.finishT):r.busted?'ditangkap':(r.dead||r.dmg>=100)?'rosak':'belum tamat']));
- $('rtitle').textContent=title;$('rsub').textContent=sub+' '+STARTS[sel.start][0]+' → Bukit Kayu Hitam.';
+ $('rtitle').textContent=title;$('rsub').textContent=sub+' '+STARTS[sel.start][0]+' → '+DEST()+'.';
  $('rtable').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
  $('again').hidden=MP.on;$('backRoom').hidden=!MP.on;$('toMenu').hidden=MP.on;
  $('hud').style.display='none';$('touch').style.display='none';$('hf').style.display='none';$('chatFeed').style.display='none';$('qm').hidden=true;$('pauseBtn').style.display='none';
@@ -1800,20 +1828,20 @@ function lbKey(n,pl){return (String(n||'')+'_'+String(pl||'')).toLowerCase().rep
 function lbClean(r){if(!r||typeof r!=='object')return null;const t=+r.t;if(!isFinite(t)||t<380||t>36000)return null;
  return {n:cleanNick(r.n),pl:cleanPlate(r.pl),t,car:Math.max(0,Math.min(CARS.length-1,+r.car|0)),mp:r.mp?1:0,at:+r.at||0}}
 function lbTop(list){const best=new Map();for(const x of list){const r=lbClean(x);if(!r)continue;const k=lbKey(r.n,r.pl);const o=best.get(k);if(!o||r.t<o.t)best.set(k,r)}return [...best.values()].sort((a,b)=>a.t-b.t).slice(0,10)}
-function renderLB(){const shared=LB.state==='ok';const list=lbTop(shared?LB.rows:LB.local);const meK=lbKey(cleanNick(nick),myPlate);
+function renderLB(){const shared=LB.state==='ok'&&!DIR;const list=lbTop(shared?LB.rows:LB.local);const meK=lbKey(cleanNick(nick),myPlate);
  for(const [boxId,noteId] of [['lbMenu','lbNoteMenu'],['lbRoom','lbNoteRoom']]){const box=$(boxId);if(!box)continue;box.textContent='';
   if(LB.state==='loading'){const p=document.createElement('p');p.className='keys';p.style.margin='0';p.textContent='Memuatkan rekod…';box.append(p)}
-  else if(!list.length){const p=document.createElement('p');p.className='keys';p.style.margin='0';p.textContent='Belum ada rekod. Tamatkan lumba dari Johor Bahru ke Bukit Kayu Hitam dan jadilah yang pertama!';box.append(p)}
+  else if(!list.length){const p=document.createElement('p');p.className='keys';p.style.margin='0';p.textContent=`Belum ada rekod. Tamatkan lumba dari ${ORIGIN()} ke ${DEST()} dan jadilah yang pertama!`;box.append(p)}
   list.forEach((r,i)=>{const row=document.createElement('div');row.className='lbr'+(lbKey(r.n,r.pl)===meK?' me':'');
    const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
    const mid=document.createElement('div');const nm=document.createElement('div');nm.className='nm';nm.textContent=r.n;const sub=document.createElement('span');sub.className='sub';
    sub.textContent=[r.pl,CARS[r.car].name,r.mp?'Multiplayer':'Solo',r.at?new Date(r.at).toLocaleDateString('ms-MY',{day:'numeric',month:'short'}):''].filter(Boolean).join(' · ');mid.append(nm,sub);
    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmt(r.t);row.append(rk,mid,tm);box.append(row)});
   const note=$(noteId);if(note)note.textContent=shared?(LB.cannot?'Rekod anda disimpan di peranti ini sahaja. Akaun anda tidak dibenarkan menulis ke papan rekod kongsi; rekod multiplayer anda tetap direkodkan apabila pemilik game berada dalam bilik yang sama.':'Papan rekod dikongsi dengan semua pemain.'):LB.state==='local'?'Papan rekod kongsi tidak tersedia di sini. Rekod di bawah ialah rekod di peranti ini sahaja.':''}}
-function lbSaveLocal(r){LB.local.push(r);LB.local=lbTop(LB.local);try{localStorage.setItem('lumba-lb',JSON.stringify(LB.local))}catch(e){}}
+function lbSaveLocal(r){LB.local.push(r);LB.local=lbTop(LB.local);try{localStorage.setItem(lbStore(),JSON.stringify(LB.local))}catch(e){}}
 function lbRecord(rec,mine){const r=lbClean({...rec,at:Date.now()});if(!r)return;const id=String(rec.id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);if(!id||LB.seen.has(id))return;LB.seen.add(id);
  if(mine)lbSaveLocal(r);
- if(LB.db){try{Promise.resolve(LB.db.doc('records/'+id).set(r)).catch(()=>{if(mine){LB.cannot=true;renderLB()}})}catch(e){if(mine){LB.cannot=true}}}
+ if(LB.db&&!DIR){try{Promise.resolve(LB.db.doc('records/'+id).set(r)).catch(()=>{if(mine){LB.cannot=true;renderLB()}})}catch(e){if(mine){LB.cannot=true}}}
  renderLB()}
 function lbPollPeers(){if(!MP.named||!MP.startedGo)return;for(const p of roomPeers()){if(p.isMe&&p.sameTab)continue;const pr=p.presence||{};
  if(typeof pr.fin==='number'&&pr.phase==='race'){lbRecord({id:MP.startedGo+'-'+lbKey(cleanNick(pr.n),cleanPlate(pr.pl)),n:pr.n,pl:pr.pl,t:pr.fin,car:pr.car,mp:1},false)}}}
@@ -2106,7 +2134,8 @@ function idle(t){
  camera.position.copy(toWorld(idle.s,12,9));camera.lookAt(toWorld(idle.s+60,-4,1));sky.position.copy(camera.position);
  renderer.render(scene,camera);
 }
-$('mpBtn').onclick=()=>askPlate(openLobby);
+$('mpBtn').onclick=()=>{if(DIR)pickRoute(0);askPlate(openLobby)};
+document.querySelectorAll('[data-dir]').forEach(x=>x.onclick=()=>pickRoute(+x.dataset.dir));
 $('lobbyBack').onclick=()=>{$('lobby').hidden=true;$('menu').hidden=false};
 $('createRoom').onclick=()=>joinRoom(newCode(),true);
 $('joinCode').onclick=()=>joinRoom($('codeIn').value,false);
@@ -2120,6 +2149,7 @@ $('roomScr').addEventListener('click',e=>{const t=e.target.closest('button');if(
 $('backRoom').onclick=mpBackToRoom;
 window.__lumba={makePolice,flashPolice,POL,polSpawn,MP,mpSpawn,wx:()=>({curW,wFrom,wTo,wT}),forceW:()=>{wNext=0},get traffic(){return traffic},scene,renderer,bakeEnv,start:startRace,sel,get state(){return state},step,render,get player(){return player}};
 renderMenu();
+if(sel.dir)pickRoute(1);else routeUI();
 requestAnimationFrame(loop);
 liveFetch();
 }

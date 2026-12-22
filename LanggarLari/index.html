@@ -134,7 +134,7 @@ kbd .ic{width:14px;height:14px}
 
 <section class="screen" id="menu">
  <div class="wrap">
-  <div class="brand"><span class="shield">E1</span><h1>LANGGAR LARI</h1><p id="brandSub">Lumba dari Johor Bahru ke Bukit Kayu Hitam. Elak trafik, kumpul nitro, singgah R&amp;R bila perlu, dan sampai Plaza Tol dulu.</p></div>
+  <div class="brand"><h1>LANGGAR LARI</h1></div>
   <div class="mgrid">
    <div class="ga">
     <div class="sign"><h2><svg class="ic"><use href="#i-car"/></svg>Pilih kereta</h2><div class="grid" id="cars"></div><div class="swatches" id="colors"></div></div>
@@ -153,27 +153,6 @@ kbd .ic{width:14px;height:14px}
      <p class="keys" id="best" style="margin:0"></p>
     </div>
     <div class="sign"><h2><svg class="ic"><use href="#i-trophy"/></svg><span id="lbHead">Papan Rekod · JB → BKH</span></h2><div class="lb" id="lbMenu"><p class="keys" style="margin:0">Memuatkan rekod…</p></div><p class="lbnote" id="lbNoteMenu"></p></div>
-   </div>
-   <div class="gc">
-    <div class="sign"><h2><svg class="ic"><use href="#i-keyboard"/></svg>Arahan</h2>
-     <div class="help">
-      <div><svg class="ic l"><use href="#i-gas"/></svg><span>Minyak</span><kbd><svg class="ic"><use href="#i-up"/></svg></kbd><kbd>W</kbd></div>
-      <div><svg class="ic l"><use href="#i-brake"/></svg><span>Brek</span><kbd><svg class="ic"><use href="#i-down"/></svg></kbd><kbd>S</kbd></div>
-      <div><svg class="ic l"><use href="#i-steer"/></svg><span>Stereng</span><kbd><svg class="ic"><use href="#i-left"/></svg></kbd><kbd><svg class="ic"><use href="#i-right"/></svg></kbd></div>
-      <div><svg class="ic l"><use href="#i-zap"/></svg><span>Nitro</span><kbd>Shift</kbd></div>
-      <div><svg class="ic l"><use href="#i-horn"/></svg><span>Hon</span><kbd>H</kbd></div>
-      <div><svg class="ic l"><use href="#i-beam"/></svg><span>Lampu tinggi</span><kbd>F</kbd></div>
-      <div><svg class="ic l"><use href="#i-camera"/></svg><span>Kamera</span><kbd>C</kbd></div>
-      <div><svg class="ic l"><use href="#i-pause"/></svg><span>Pause</span><kbd>P</kbd></div>
-      <div><svg class="ic l"><use href="#i-volume"/></svg><span>Bunyi</span><kbd>M</kbd></div>
-     </div>
-     <div class="tips">
-      <div><svg class="ic"><use href="#i-coffee"/></svg><span>Masuk lorong kiri di <b>R&amp;R</b> bawah 60 km/j untuk baiki kereta dan isi NOS. Pilihan anda: singgah atau terus.</span></div>
-      <div><svg class="ic"><use href="#i-alert"/></svg><span>Lane paling kiri dan kanan ada kereta rosak, minyak tumpah dan lubang.</span></div>
-      <div><svg class="ic"><use href="#i-siren"/></svg><span>Langgar kereta atau bawa terlalu laju, polis kejar sehingga 230 km/j untuk rempuh dan himpit anda. Lepas dari polis dapat bonus nitro.</span></div>
-      <div><svg class="ic"><use href="#i-steer"/></svg><span>Di fon: guna butang di skrin, pusing fon melintang.</span></div>
-     </div>
-    </div>
    </div>
   </div>
  </div>
@@ -1366,7 +1345,7 @@ $('plateIn').addEventListener('keydown',e=>{if(e.key==='Enter')confirmPlate()});
 $('plateGo').onclick=confirmPlate;$('plateBack').onclick=()=>{afterPlate=null;$('plateScr').hidden=true;$('menu').hidden=false};
 $('plateChip').onclick=()=>askPlate(null);
 $('plateMini').textContent=myPlate||'—';
-$('start').onclick=()=>askPlate(startRace);
+$('start').onclick=startRace;
 $('quit').onclick=()=>{if(MP.on){mpBackToRoom();return}$('toMenu').onclick()};
 $('toMenu').onclick=()=>{state='menu';drawWindscreen(0,false,0);$('result').hidden=true;$('paused').hidden=true;$('hud').style.display='none';$('touch').style.display='none';$('hf').style.display='none';$('chatFeed').style.display='none';$('qm').hidden=true;$('pauseBtn').style.display='none';$('menu').hidden=false;renderMenu();audioStop()};
 function pause(){if(MP.on){$('paused').hidden=false;return}sirenSet(0);state='paused';$('paused').hidden=false;audioStop()}

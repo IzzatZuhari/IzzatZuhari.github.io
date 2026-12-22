@@ -1,3 +1,3 @@
 https://izzatzuhari.github.io/kaunter4/
 
-https://izzatzuhari.github.io/langgarlari
+https://izzatzuhari.github.io/LanggarLari/

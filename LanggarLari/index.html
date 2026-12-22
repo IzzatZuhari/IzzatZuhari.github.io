@@ -1345,7 +1345,7 @@ $('plateIn').addEventListener('keydown',e=>{if(e.key==='Enter')confirmPlate()});
 $('plateGo').onclick=confirmPlate;$('plateBack').onclick=()=>{afterPlate=null;$('plateScr').hidden=true;$('menu').hidden=false};
 $('plateChip').onclick=()=>askPlate(null);
 $('plateMini').textContent=myPlate||'—';
-$('start').onclick=startRace;
+$('start').onclick=()=>askPlate(startRace);
 $('quit').onclick=()=>{if(MP.on){mpBackToRoom();return}$('toMenu').onclick()};
 $('toMenu').onclick=()=>{state='menu';drawWindscreen(0,false,0);$('result').hidden=true;$('paused').hidden=true;$('hud').style.display='none';$('touch').style.display='none';$('hf').style.display='none';$('chatFeed').style.display='none';$('qm').hidden=true;$('pauseBtn').style.display='none';$('menu').hidden=false;renderMenu();audioStop()};
 function pause(){if(MP.on){$('paused').hidden=false;return}sirenSet(0);state='paused';$('paused').hidden=false;audioStop()}

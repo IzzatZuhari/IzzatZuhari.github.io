@@ -268,6 +268,8 @@ kbd .ic{width:14px;height:14px}
   <div class="g-num"><span id="spd">0</span><small>KM/J</small></div>
   <div class="mrow n nos" id="nos"><svg class="ic"><use href="#i-zap"/></svg><div class="bar"><div id="nitro"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div><b id="nosPct">0%</b></div>
   <div class="mrow d" id="dmgRow"><svg class="ic"><use href="#i-wrench"/></svg><div class="bar"><div id="dmgBar"></div></div><b id="dmgPct">0%</b></div>
+  <div class="mrow"><span>⛽</span><div class="bar"><div id="fuelBar" style="height:100%;width:100%;background:#3ddc84"></div></div><b id="fuelPct">100%</b></div>
+  <div class="mrow"><span>🛞</span><div class="bar"><div id="tyreBar" style="height:100%;width:100%;background:#3ddc84"></div></div><b id="tyrePct">100%</b></div>
   <div id="stats">Langgar 0 · Nyaris 0</div>
  </div>
  <div id="msg"></div><div id="pop"></div>
@@ -294,9 +296,9 @@ kbd .ic{width:14px;height:14px}
 #hud #br{top:calc(10px + env(safe-area-inset-top,0px))!important;right:8px!important;left:auto!important;bottom:auto!important;width:104px!important;padding:4px 8px!important;border-radius:16px!important;transform:none!important}
 #br .g-num{position:static!important;transform:none!important;display:flex;align-items:baseline;justify-content:center;gap:4px;font-size:30px}#br .g-num span{font-size:30px!important}#br .g-num small{font-size:11px}
 #br .mrow{margin:1px 0!important;gap:4px!important;font-size:10px}#br .mrow .ic{width:11px!important;height:11px!important}#br .mrow b{font-size:10px!important;min-width:26px!important}
-#kCard{top:calc(62px + env(safe-area-inset-top,0px));left:106px;right:118px;height:42px;border-radius:14px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;white-space:nowrap;overflow:hidden}
+#kCard{top:calc(62px + env(safe-area-inset-top,0px));left:106px;right:118px;height:42px;border-radius:14px;display:flex;align-items:center;gap:5px;padding:0 6px;text-align:left;white-space:nowrap;overflow:hidden;font-size:14px}#kDist{font-size:12px}
 #kCard b{flex:1;overflow:hidden;text-overflow:ellipsis}.ksh{background:#ffc857;color:#111;border-radius:6px;padding:2px 6px;font-weight:700}
-#hud #tr{top:calc(148px + env(safe-area-inset-top,0px))!important;right:8px!important;left:auto!important;transform:none!important;border-radius:20px!important;zoom:.75}
+#hud #tr{top:calc(176px + env(safe-area-inset-top,0px))!important;right:8px!important;left:auto!important;transform:none!important;border-radius:20px!important;zoom:.75}
 #kInfo{top:calc(158px + env(safe-area-inset-top,0px));left:50px;right:8px;max-width:340px;border-radius:14px;padding:8px 12px;font-size:13px;z-index:8}#kInfo p{margin:3px 0}#kInfo em{color:#ffc857;font-style:normal;font-size:11px}
 .kst{display:flex;justify-content:space-between;border-block:1px solid #ffffff2a;padding:5px 0;font-size:10px}.kst b{display:block;font-size:15px}
 #kDrawer{top:calc(110px + env(safe-area-inset-top,0px));left:8px;display:none;gap:6px;z-index:7}#kDrawer button{width:44px;height:44px;border-radius:50%}
@@ -1405,7 +1407,7 @@ function startRace(){
  const pc=CARS[sel.car];
  player=makeRacer(pc.type,COLORS[sel.color],sel.mode==='dodge'?{...pc,top:pc.top*1.18,acc:pc.acc*1.15}:pc,'Anda',true);
  cockpit=null;player.mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});applyPlate(player.mesh,myPlate);
- player.dmg=0;player.dead=false;player.slip=0;player.pit=null;player.pitCd=0;player.paintMats=[];player.mesh.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshPhysicalMaterial){o.material=o.material.clone();o.material.userData.base=o.material.color.clone();player.paintMats.push(o.material)}});{const ml=minLane(s0);player.d=LANES[ml];player.s=s0-8}
+ player.dmg=0;player.fuel=100;player.tyre=100;player.dead=false;player.slip=0;player.pit=null;player.pitCd=0;player.paintMats=[];player.mesh.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshPhysicalMaterial){o.material=o.material.clone();o.material.userData.base=o.material.color.clone();player.paintMats.push(o.material)}});{const ml=minLane(s0);player.d=LANES[ml];player.s=s0-8}
  rivals=[];
  if(sel.mode==='race'&&!MP.on){RIVALS.forEach((r,i)=>{const st=CARS.find(c=>c.type===r.type);const ri=makeRacer(r.type,r.color,{...st,top:st.top*(.94+i*.02)},r.name,false);
   {const ml=minLane(s0),av=[0,1,2,3].filter(l=>l>=ml),k=i+1;ri.d=LANES[av[k%av.length]];ri.s=s0-8-Math.floor(k/av.length)*13}ri.skill=.8+Math.random()*.2;ri.target=ri.d;rivals.push(ri)})}
@@ -1456,21 +1458,29 @@ function driveRacer(r,inp,dt){
  const dmf=(r.dmg||0)/100;let topNow=top*(1-.38*dmf),acc=st.acc*(1-.3*dmf);
  const bend=(drx(r.s+20)-drx(r.s-20))/40,pull=bend*r.v*r.v,mass=st.mass||1; // + bend turns right
  topNow*=1-Math.min(.16,Math.abs(pull)*.028*mass);
+ const uses=r.isPlayer&&sel.mode!=='dodge';
+ if(uses&&r.fuel<=0)inp={...inp,gas:false,nitro:false};
  if(r.dead){inp={gas:false,brake:true,steer:0,nitro:false}}
  if(inp.nitro&&r.nitro>0&&inp.gas){const chased=r.isPlayer&&POL.state==='chase';topNow+=(chased?70:45)/3.6;acc*=chased?2.1:1.7;r.nitro=Math.max(0,r.nitro-22*dt);r.boost=true}else r.boost=false;
  if(inp.gas&&countdown<=0)r.v+=acc*dt*Math.max(.25,1-r.v/topNow)*1.6;
  else r.v-=(1.2+r.v*.012)*dt;
  if(r.v>topNow)r.v-=(r.v-topNow)*1.5*dt;
- if(inp.brake)r.v-=18*wet/Math.sqrt(mass)*dt;
+ if(inp.brake)r.v-=18*wet*(uses?.6+.4*Math.min(1,r.tyre/70):1)/Math.sqrt(mass)*dt;
  r.v=Math.max(0,r.v);
- const grip=st.hand*wet*Math.min(1,r.v/12);
- let targetVd=inp.steer*7.5*grip*(1-.25*dmf)+(dmf>.6&&r.v>15?Math.sin(raceT*7)*.9*(dmf-.6)*5:0),resp=(curW==='rain'?3.4:6)/mass;
+ const tread=uses?.6+.4*Math.min(1,r.tyre/70):1,grip=st.hand*wet*tread*Math.min(1,r.v/12);
+ let targetVd=inp.steer*7.5*grip*(1-.25*dmf)+(dmf>.6&&r.v>15?Math.sin(raceT*7)*.9*(dmf-.6)*5:0),resp=(curW==='rain'?4.1:6)/mass;
  if(r.slip>0&&r.v>8){const k=Math.min(1,r.slip);targetVd=inp.steer*1.5+r.slipDir*Math.sin(raceT*(r.slipKind==='oil'?3.2:9))*(r.slipKind==='oil'?6:4)*k;resp=r.slipKind==='oil'?1.4:3;if(r.slipKind==='oil')r.v-=1.5*dt}
  r.vd+=(targetVd-r.vd)*Math.min(1,resp*dt);
- r.d+=(r.vd-pull*.45*mass*(curW==='rain'?1.5:1))*dt;
+ r.d+=(r.vd-pull*.45*mass*(curW==='rain'?1.35:1))*dt;
  if(r.d>8.0){r.d=8.0;if(r.v>15){r.v*=1-.9*dt;scrape(r)}r.vd=Math.min(0,r.vd)}
  {const lo=r.isPlayer?rnrEdge(r.s)+.6:leftEdge(r.s)+.6;if(r.d<lo){r.d=lo;if(r.v>15){r.v*=1-.9*dt;if(!rnrAt(r.s)||!r.isPlayer)scrape(r)}r.vd=Math.max(0,r.vd)}}
  r.s+=r.v*dt;r.brake=inp.brake;
+ if(uses&&countdown<=0){const m=r.v*dt,f=r.fuel,t=r.tyre;
+  r.fuel=Math.max(0,f-m/100*(inp.gas?1+.4*(r.v/top)**2:.3)*(r.boost?2:1));
+  r.tyre=Math.max(0,t-m/150-(inp.brake&&r.v>20?.6*dt:0)-Math.abs(pull)*.2*dt);
+  if(f>25&&r.fuel<=25)popup('Minyak tinggal 25% · cari R&R','#ffb020');
+  if(f>0&&r.fuel<=0)popup('MINYAK HABIS!','#ff3b3b');
+  if(t>25&&r.tyre<=25)popup('Tayar haus · grip berkurang','#ffb020')}
  r.hitCd=Math.max(0,r.hitCd-dt);
 }
 function scrape(r){if(r.isPlayer){shake=Math.max(shake,.25);if(Math.random()<.1)playCrash(.15);addDamage(r,r.v*3.6/100*.6*(1/60)*6,false)}}
@@ -1546,7 +1556,7 @@ function collide(r){
    else if(r.isPlayer&&countdown<=0){const rel=Math.abs(r.v-t.v)*3.6,side=Math.abs(dd)>Math.abs(ds)*.35;let dmg=Math.max(3,Math.min(45,rel*.3+(side?r.v*3.6*.05:0)));if(t.traffic&&t.o.moto)dmg*=.4;if(t.traffic&&t.o.truck&&!t.o.moto)dmg*=1.3;dmg/=(r.stats.mass||1);if(t.o.police&&POL.state==='chase')dmg=Math.max(14,dmg*1.6);addDamage(r,dmg,true);if(t.o.police&&POL.state==='chase'){popup('DIRAMMING POLIS!','#7fb0ff');r.v*=.82;t.o.stun=2.5}}
    if(r.isPlayer&&t.traffic){const rel=Math.abs(r.v-t.v),side=Math.abs(dd)>Math.abs(ds)*.35;if(t.o.moto||(r.v>65/3.6&&(rel>22/3.6||side&&r.v>90/3.6)))wreck(t.o,r)}
    if(r.police&&t.o===player&&POL.state==='chase'&&countdown<=0&&!(player.hitCd>0)){ // police rams / squeezes the player
-    player.hitCd=.9;r.stun=2.5;const side=Math.abs(dd)>Math.abs(ds)*.35;addDamage(player,side?12:16,true);player.v*=side?.86:.74;hits++;shake=.9;playCrash(.7);popup('DIRAMMING POLIS!','#7fb0ff');if(side)player.vd=Math.sign(dd)*7}
+    player.hitCd=.9;r.stun=2.5;const side=Math.abs(dd)>Math.abs(ds)*.35;addDamage(player,side?15:20,true);player.v*=side?.86:.74;hits++;shake=.9;playCrash(.7);popup('DIRAMMING POLIS!','#7fb0ff');if(side)player.vd=Math.sign(dd)*7}
    const heavy=r.stats.mass||1;
    if(r.police){if(t.traffic&&POL.state==='chase')r.stun=2.5;if(ds>0)r.v=Math.max(r.v*.9,t.v)}else if(ds>0)r.v=Math.min(r.v,t.v)*(.55+.2*(heavy-1));else r.v+=3;
    if(Math.abs(dd)>Math.abs(ds)*.35){r.vd=-Math.sign(dd)*6;r.d-=Math.sign(dd)*.4}else r.s=t.s-Math.sign(ds)*(hl+t.hl+.05);
@@ -1660,9 +1670,9 @@ function polStep(dt){
   u.v=Math.max(0,u.v-9*dt);u.s+=u.v*dt;u.brake=true;if(gap>350){polReset();return}
  }else if(POL.state==='chase'){
   driveRacer(u,polInput(u,dt),dt);u.v=Math.min(u.v,230/3.6);
-  if(gap>250){POL.lostT+=dt;if(POL.lostT>4){player.nitro=Math.min(100,player.nitro+30);beep(1320,.15);popup('Anda terlepas dari polis! Bonus +30% N₂O','#9dffb8');polReset();return}}else POL.lostT=0;
+  if(gap>350){POL.lostT+=dt;if(POL.lostT>6){player.nitro=Math.min(100,player.nitro+30);beep(1320,.15);popup('Anda terlepas dari polis! Bonus +30% N₂O','#9dffb8');polReset();return}}else POL.lostT=0;
   const close=Math.abs(gap)<16&&Math.abs(player.d-u.d)<5;
-  if(close&&(player.v<8/3.6||player.dead)&&countdown<=0){POL.state='bust';busted();return}
+  if(close&&player.v<8/3.6&&!player.dead&&countdown<=0){u.v=0;if(!(player.hitCd>0)){player.hitCd=1.1;addDamage(player,14,true);hits++;shake=.9;playCrash(.7);popup('DIRAMMING POLIS!','#7fb0ff')}}
  }
  collide(u);
  polHUD.hidden=POL.state!=='chase';if(!polHUD.hidden){polHUD.textContent='POLIS · '+Math.max(0,Math.round(gap))+' m';polHUD.className=(performance.now()/250|0)%2?'r':'b'}
@@ -1821,7 +1831,7 @@ function rnrStep(dt){
  const svc=P.pit;
  if(svc){svc.t+=dt;const k=Math.min(1,svc.t/svc.dur);P.v=Math.max(0,P.v-25*dt);
   $('rnrBar').style.width=(k*100).toFixed(0)+'%';$('rnrT').textContent=k<1?'Membaiki kereta… '+Math.round(k*100)+'%':'Siap! Kereta dalam keadaan terbaik';
-  if(k>=1&&!svc.done){svc.done=true;P.dmg=0;P.dead=false;paintDamage(P);P.nitro=100;beep(880,.1);setTimeout(()=>beep(1320,.15),140);popup('Kereta dibaiki · NOS penuh','#3ddc84')}
+  if(k>=1&&!svc.done){svc.done=true;P.dmg=0;P.fuel=100;P.tyre=100;P.dead=false;paintDamage(P);P.nitro=100;beep(880,.1);setTimeout(()=>beep(1320,.15),140);popup('Dibaiki · minyak penuh · tayar baru','#3ddc84')}
   if(svc.done&&svc.t>svc.dur+.9){P.pit=null;P.pitCd=6;$('rnr').classList.remove('on','svc')}
   return}
  P.pitCd=Math.max(0,(P.pitCd||0)-dt);
@@ -1831,11 +1841,11 @@ function rnrStep(dt){
  const inLane=r&&P.d<rnrEdge(P.s)+4.8&&P.d<leftEdge(P.s)-.8;
  if(ahead&&!(P.pitCd>0)&&!P.finished){const dm=Math.round(P.dmg||0);el.classList.add('on');el.classList.toggle('svc',false);
   $('rnrN').textContent='R&R '+ahead.name;
-  $('rnrT').textContent=inLane?(P.v*3.6>60?'Perlahankan bawah 60 km/j untuk dibaiki':'Berhenti untuk dibaiki…'):(gap>0?Math.round(gap)+' m · ':'')+(dm>0?'Masuk lorong kiri untuk baiki ('+dm+'% rosak)':'Kereta OK · boleh terus');
-  $('rnrBar').style.width='0%';el.classList.toggle('need',dm>=40)}
+  $('rnrT').textContent=inLane?(P.v*3.6>60?'Perlahankan bawah 60 km/j untuk dibaiki':'Berhenti untuk dibaiki…'):(gap>0?Math.round(gap)+' m · ':'')+(dm>0?'Masuk lorong kiri untuk baiki ('+dm+'% rosak)':'Minyak '+Math.round(P.fuel)+'% · tayar '+Math.round(P.tyre)+'%');
+  $('rnrBar').style.width='0%';el.classList.toggle('need',dm>=40||P.fuel<35||P.tyre<35)}
  else el.classList.remove('on','need');
- if(r&&inLane&&P.v*3.6<=60&&(P.s-r.s)>RB&&(P.s-r.s)<RC&&!(P.pitCd>0)&&!P.finished&&(P.dmg>0.5||P.nitro<99)){
-  P.pit={t:0,dur:2.2+Math.min(4.5,(P.dmg||0)/22),done:false,r};el.classList.add('on','svc');$('rnrN').textContent='R&R '+r.name}
+ if(r&&inLane&&P.v*3.6<=60&&(P.s-r.s)>RB&&(P.s-r.s)<RC&&!(P.pitCd>0)&&!P.finished&&(P.dmg>0.5||P.nitro<99||P.fuel<97||P.tyre<97)){
+  P.pit={t:0,dur:2.2+Math.min(4.5,(P.dmg||0)/22)+(100-P.fuel)/60,done:false,r};el.classList.add('on','svc');$('rnrN').textContent='R&R '+r.name}
 }
 
 // ---------- HUD ----------
@@ -1845,7 +1855,8 @@ function updateHUD(){
  $('spd').textContent=kmh;$('gArc').setAttribute('stroke-dasharray',(GLEN*Math.min(1,kmh/GMAX)).toFixed(1)+' 999');$('br').classList.toggle('boosting',!!player.boost);
  $('nitro').style.width=player.nitro+'%';$('nosPct').textContent=Math.round(player.nitro)+'%';$('nos').classList.toggle('boost',!!player.boost);
  $('stats').textContent=`Langgar ${hits} · Nyaris ${nearMiss}`;
- {const dm=Math.round(player.dmg||0);$('dmgPct').textContent=dm+'%';$('dmgBar').style.width=dm+'%';$('dmgBar').style.background=dm>=80?'#ff3b3b':dm>=50?'#ffb020':'#3ddc84';$('br').classList.toggle('hurt',dm>=80);$('dmgRow').hidden=sel.mode==='dodge'}
+ {const dm=Math.round(player.dmg||0);for(const k of ['fuel','tyre']){const n=Math.ceil(player[k]??100);$(k+'Pct').textContent=n+'%';$(k+'Bar').style.width=n+'%';$(k+'Bar').style.background=n<=25?'#ff3b3b':n<=50?'#ffb020':'#3ddc84'}
+ $('dmgPct').textContent=dm+'%';$('dmgBar').style.width=dm+'%';$('dmgBar').style.background=dm>=80?'#ff3b3b':dm>=50?'#ffb020':'#3ddc84';$('br').classList.toggle('hurt',dm>=80);$('dmgRow').hidden=sel.mode==='dodge'}
  const cp=checkpoints[Math.min(nextCp,checkpoints.length-1)];
  const prev=nextCp>0&&checkpoints[nextCp-1].s>startS?checkpoints[nextCp-1].name:STARTS[sel.start][0];
  $('now').textContent=stateAt(player.s/KM)[0]+' · '+prev;
@@ -1875,6 +1886,8 @@ function finish(reason){
  const won=reason==='finish';
  let title,sub;
  if(reason==='busted'){title='Ditangkap polis!';sub=`Anda ditahan di KM ${(player.s/KM).toFixed(1)}, ${stateAt(player.s/KM)[0]}, dan dikenakan saman RM300 kerana memandu berbahaya. Pecut dan elak polis kalau mereka mengejar.`}
+ else if(reason==='police'){title='Tamat! Kereta dilanyak polis';sub=`Polis merempuh sehingga kereta anda musnah di KM ${(player.s/KM).toFixed(1)}.`}
+ else if(reason==='fuel'){title='Minyak habis!';sub=`Kereta anda terhenti di KM ${(player.s/KM).toFixed(1)}. Singgah R&R untuk isi minyak.`}
  else if(reason==='broken'){title='Kereta rosak!';sub=`Enjin mati di KM ${(player.s/KM).toFixed(1)}, ${stateAt(player.s/KM)[0]}. Kurangkan langgaran untuk sampai ke garisan penamat.`}
  else if(sel.mode==='race'){const p=place();title=p===1?'Johan! 🏆':'Tempat ke-'+p;sub=p===1?'Anda sampai Plaza Tol dahulu.':'Cuba lagi untuk tempat pertama.'}
  else if(sel.mode==='dodge'){const km=(player.s-startS)/KM;title=won?'Sampai '+DEST()+'!':'Kemalangan!';sub=won?'Tanpa langgar sekali pun.':`Anda sempat ${km.toFixed(1)} km dan sampai ${stateAt(player.s/KM)[0]}.`;
@@ -2127,7 +2140,8 @@ function step(dt){
  collide(player);rivals.forEach(r=>{if(simAI(r))collide(r)});
  hazUpdate(dt);laneNotice();if(sel.mode!=='dodge')rnrStep(dt);hornFlash(inp,dt);polStep(dt);if(state!=='race')return;
  if(crashed){finish('crash');return}
- if(player.dead){player.deadT+=dt;if(player.deadT>2.8){if(POL.state==='chase'&&Math.abs(player.s-POL.unit.s)<120){busted()}else{finish('broken');return}}}
+ if(sel.mode!=='dodge'&&player.fuel<=0&&player.v<1&&!player.pit){finish('fuel');return}
+  if(player.dead){player.deadT+=dt;if(player.deadT>2.8){if(POL.state==='chase'&&Math.abs(player.s-POL.unit.s)<120){finish('police');return}else{finish('broken');return}}}
  maxSpd=Math.max(maxSpd,player.v*3.6);
  // checkpoints
  if(nextCp<checkpoints.length&&player.s>=checkpoints[nextCp].s){

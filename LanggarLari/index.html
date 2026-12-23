@@ -142,7 +142,7 @@ kbd .ic{width:14px;height:14px}
    </div>
    <div class="gb">
     <div class="sign"><h2><svg class="ic"><use href="#i-route"/></svg>Laluan</h2>
-     <div class="row" style="margin-bottom:10px"><button class="opt inline" data-dir="0">Utara</button><button class="opt inline" data-dir="1">Selatan</button></div>
+     <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px"><button class="opt inline" data-dir="0">E1 Utara</button><button class="opt inline" data-dir="1">E1 Selatan</button><button class="opt inline" data-dir="2">Karak Timur</button><button class="opt inline" data-dir="3">Karak Barat</button></div>
      <div class="routeviz"><b>JB</b><span class="ln"></span><b>BKH</b></div>
      <div class="chips"><span class="chip"><svg class="ic"><use href="#i-pin"/></svg>37 checkpoint</span><span class="chip"><svg class="ic"><use href="#i-clock"/></svg>± 13 minit</span><span class="chip"><svg class="ic"><use href="#i-coffee"/></svg>9 R&amp;R</span><span class="chip"><svg class="ic"><use href="#i-route"/></svg>2–4 lorong sebenar</span><span class="chip"><svg class="ic"><use href="#i-cloud"/></svg><span id="wxChip">Cuaca rawak</span></span></div>
      <p class="keys" style="margin:8px 0 0;font-size:12px">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>). Forecast codes are adapted to the game’s skies and rainfall.</p>
@@ -400,7 +400,7 @@ $('menu').addEventListener('click',e=>{
  try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
  if(t.id!=='start')renderMenu();
 });
-function bestKey(){return `lumba-best-e1-${DIR?'s':0}-${sel.mode}`}
+function bestKey(){return `lumba-best-${ROAD?'k'+DIR:'e1-'+(DIR?'s':0)}-${sel.mode}`}
 function getBest(){try{return +localStorage.getItem(bestKey())||0}catch(e){return 0}}
 function fmt(t){const m=Math.floor(t/60),s=t-m*60;return `${m}:${s<10?'0':''}${s.toFixed(1)}`}
 
@@ -513,7 +513,7 @@ function instanced(geo,mat,list){const im=new THREE.InstancedMesh(geo,mat,list.l
 
 let lampHeads=null, lampGlow=null;
 const glowTex=canvasTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
-const KM=45; // game metres per real km (805 km -> ~36 km)
+let KM=45; // game metres per real km (805 km -> ~36 km)
 const CPS=[['Kempas',6.1],['Kulai',27],['Simpang Renggam',58],['Machap',71.9],['Ayer Hitam',79.5],['Yong Peng',93.9],['Pagoh',141.7],['Tangkak',168.6],['Ayer Keroh',194.6],['Simpang Ampat',216.2],['Pedas Linggi',239.4],['Senawang',255.9],['Seremban',262.2],['Nilai',282.6],['KLIA',299.8],['Putrajaya',310.7],['USJ',322.6],['Shah Alam',331.3],['Sungai Buloh',348.2],['Rawang',360.3],['Bukit Beruntung',376.1],['Tanjung Malim',404],['Slim River',432.4],['Tapah',478.3],['Gopeng',508.5],['Ipoh',524.9],['Kuala Kangsar',563.7],['Taiping',600.2],['Bukit Merah',611.9],['Juru',661.7],['Seberang Jaya',670.3],['Bertam',685.9],['Sungai Petani',706.6],['Gurun',722.8],['Alor Setar',762.3],['Jitra',779],['Bukit Kayu Hitam',804.8]];
 const STATES=[['Johor',0,'JHR'],['Melaka',182,'MLK'],['Negeri Sembilan',232,'NSN'],['Selangor',292,'SEL'],['Perak',398,'PRK'],['Pulau Pinang',645,'PNG'],['Kedah',690,'KDH']];
 const STARTS=[['Johor Bahru',0],['Seremban',262.2],['Rawang',360.3],['Ipoh',524.9],['Sungai Petani',706.6]];
@@ -523,6 +523,7 @@ function regionAt(km){
  const base={palm:.85,trees:.7,hill:'#2f6d3a',karst:false,city:0,kampung:.06,paddy:false,ground:'#ffffff'};
  if(st==='Melaka')Object.assign(base,{palm:.6,kampung:.25,hill:'#3d7a44'});
  if(st==='Negeri Sembilan')Object.assign(base,{palm:.45,trees:.8,kampung:.12,hill:'#2c6a36'});
+ if(ROAD)return Object.assign(base,{palm:.05,trees:1,hill:'#24583a',city:st==='Selangor'&&km<8?.6:0,kampung:0});
  if(st==='Selangor')Object.assign(base,{palm:.3,trees:.5,city:km>300&&km<375?.9:.35,kampung:0});
  if(st==='Perak')Object.assign(base,{palm:.5,trees:.8,hill:'#40703a',karst:km>470&&km<575,kampung:.1,city:km>515&&km<532?.5:0});
  if(st==='Pulau Pinang')Object.assign(base,{palm:.55,city:.4,kampung:.1});
@@ -571,29 +572,37 @@ function laneTrans(s,pad=320){return LSEC.some((c,i)=>i&&Math.abs(s-c.s)<pad)}
 // ---------- R&R (rest & service areas on the left) ----------
 const RNR=[['Machap',64],['Ayer Keroh',187],['Seremban',247],['Rawang',338],['Tapah',420],['Sungai Perak',492],['Gunung Semanggol',572],['Juru',654],['Gurun',735]].map(([name,km])=>({name,km,s:Math.round(km*KM)}));
 // ---------- ROUTE DIRECTION (0 north, 1 south): southbound mirrors the northbound data ----------
-let DIR=0;const END=CPS[CPS.length-1][1];
-const NORTH={cps:CPS.slice(),states:STATES.slice(),lanes:LSEC.slice(),rnr:RNR.slice(),starts:STARTS.slice()};
-const DEST=()=>DIR?'Johor Bahru':'Bukit Kayu Hitam',ORIGIN=()=>DIR?'Bukit Kayu Hitam':'Johor Bahru';
-const northKm=km=>DIR?END-km:km,lbStore=()=>DIR?'lumba-lb-s':'lumba-lb';
+let DIR=0,ROAD=0,ROUTE=0,END=CPS[CPS.length-1][1];
+const E1={cps:CPS.slice(),states:STATES.slice(),lanes:LSEC.slice(),rnr:RNR.slice(),starts:STARTS.slice(),km:45,curve:1,codes:['JHR','BKH'],short:['JB','BKH'],way:['utara','selatan'],
+ wx:[[0,1.49,103.74],[182,2.27,102.23],[300,3.05,101.70],[500,4.60,101.09],[650,5.33,100.43],[805,6.52,100.42]]};
+// KL–Karak: compressed and twistier, not true to life
+const KARAK={cps:[['Gombak',5],['Genting Sempah',24],['Bukit Tinggi',34],['Lentang',43],['Bentong',52],['Karak',60]],
+ states:[['Selangor',0,'SEL'],['Pahang',26,'PHG']],lanes:[[0,3],[16,2],[50,3]].map(([km,n])=>({km,s:km*150,n})),
+ rnr:[['Gombak',12],['Bentong',47]].map(([name,km])=>({name,km,s:km*150})),starts:[['Kuala Lumpur',0]],km:150,curve:2,codes:['KL','KRK'],short:['KL','KRK'],way:['timur','barat'],
+ wx:[[0,3.23,101.72],[25,3.35,101.77],[60,3.41,102.03]]};
+const road=()=>ROAD?KARAK:E1,endName=back=>back?road().starts[0][0]:road().cps[road().cps.length-1][0];
+const DEST=()=>endName(DIR),ORIGIN=()=>endName(!DIR);
+const northKm=km=>DIR?END-km:km,lbStore=()=>['lumba-lb','lumba-lb-s','lumba-lb-k0','lumba-lb-k1'][ROUTE];
 // sections run from their start km to the next one, so mirroring starts each at END minus its old end
 const mirror=(list,at,make)=>list.map((x,i)=>make(x,i+1<list.length?END-at(list[i+1]):0)).reverse();
 function setRoute(d){
- DIR=d?1:0;const N=NORTH,put=(a,v)=>a.splice(0,a.length,...v);
- put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),['Johor Bahru',END]]:N.cps);
+ ROUTE=d>=0&&d<4?d|0:0;DIR=ROUTE&1;ROAD=ROUTE>>1;const N=road(),put=(a,v)=>a.splice(0,a.length,...v);
+ KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;
+ if(LIVE.pts!==N.wx){LIVE.pts=N.wx;LIVE.data=null;LIVE.at=0}
+ put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),[N.starts[0][0],END]]:N.cps);
  put(STATES,DIR?mirror(N.states,x=>x[1],(x,km)=>[x[0],km,x[2]]):N.states);
  put(LSEC,DIR?mirror(N.lanes,x=>x.km,(x,km)=>({km,s:Math.round(km*KM),n:x.n})):N.lanes);
  put(RNR,DIR?N.rnr.map(r=>({name:r.name,km:END-r.km,s:Math.round((END-r.km)*KM)})).reverse():N.rnr);
- put(STARTS,DIR?[['Bukit Kayu Hitam',0]]:N.starts);
+ put(STARTS,DIR?[[N.cps[N.cps.length-1][0],0]]:N.starts);
 }
 function routeUI(){
- const a=DIR?'BKH':'JB',b=DIR?'JB':'BKH';
+ const c=road().short,a=c[DIR],b=c[1-DIR];
  document.querySelector('.routeviz').innerHTML=`<b>${a}</b><span class="ln"></span><b>${b}</b>`;
  $('lbHead').textContent=`Papan Rekod · ${a} → ${b}`;
- $('brandSub').textContent=$('brandSub').textContent.replace(/dari .*? ke .*?\./,`dari ${ORIGIN()} ke ${DEST()}.`);
- document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.dir===DIR));
+ document.querySelectorAll('[data-dir]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.dir===ROUTE));
 }
 function pickRoute(d){
- setRoute(d);sel.dir=DIR;try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
+ setRoute(d);sel.dir=ROUTE;try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
  try{LB.local=JSON.parse(localStorage.getItem(lbStore())||'[]').filter(x=>x&&typeof x==='object')}catch(e){LB.local=[]}
  routeUI();renderLB();renderMenu();idle.ready=false;
 }
@@ -663,7 +672,7 @@ function buildChunk(s0,s1){
    shrubs.forEach((q,i)=>{tc.setHSL(.25+Math.random()*.08,.4+Math.random()*.2,.5+Math.random()*.3);im.setColorAt(i,tc)});g.add(im)}
  }
  // hills
- const hills=[];for(let s=s0;s<s1;s+=110){for(const side of [1,-1]){const d=side*(300+Math.random()*450)+(side>0?OPP:0);const p=toWorld(s+Math.random()*80,d);const h=rg.karst?70+Math.random()*120:30+Math.random()*90;
+ const hills=[];for(let s=s0;s<s1;s+=110){for(const side of [1,-1]){const d=side*((ROAD?110:300)+Math.random()*(ROAD?250:450))+(side>0?OPP:0);const p=toWorld(s+Math.random()*80,d);const h=rg.karst?70+Math.random()*120:30+Math.random()*90;
    hills.push({pos:p.setY(rg.karst?h/2-2:-2),scv:[60+Math.random()*90,h,60+Math.random()*90],rot:Math.random()*6})}}
  g.add(instanced(rg.karst?m.karstG:m.hillG,new THREE.MeshStandardMaterial({color:rg.karst?'#5e7d56':rg.hill,flatShading:true,roughness:1}),hills));
  // city buildings
@@ -695,7 +704,7 @@ function buildWorld(){
   if(last){
    const g=new THREE.Group();g.position.copy(toWorld(c.s,0));g.rotation.y=yawAt(c.s);
    const roof=new THREE.Mesh(new THREE.BoxGeometry(26,1.6,10),new THREE.MeshStandardMaterial({color:'#f2c21b'}));roof.position.y=7;g.add(roof);
-   const sm=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:signTex('TAMAT · FINISH','PLAZA TOL '+c.name.toUpperCase(),'Selamat sampai ke '+(DIR?'selatan':'utara'),'#1a1a1a')}));sm.position.set(0,7,5.05);g.add(sm);
+   const sm=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:signTex('TAMAT · FINISH','PLAZA TOL '+c.name.toUpperCase(),'Selamat sampai ke '+road().way[DIR],'#1a1a1a')}));sm.position.set(0,7,5.05);g.add(sm);
    for(const x of [-12,-6,0,6,12]){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,6.2,4),new THREE.MeshStandardMaterial({color:'#e9e6dc'}));b.position.set(x,3.1,0);g.add(b)}
    const fl=new THREE.Mesh(new THREE.PlaneGeometry(17,2),new THREE.MeshBasicMaterial({map:canvasTex(256,32,(q,w,h)=>{for(let x=0;x<16;x++)for(let y=0;y<2;y++){q.fillStyle=(x+y)%2?'#111':'#fff';q.fillRect(x*16,y*16,16,16)}})}));
    fl.rotation.x=-Math.PI/2;fl.position.set(0,.03,8);g.add(fl);holder.add(g);
@@ -708,6 +717,12 @@ function buildWorld(){
   }
  });
  // state welcome signs
+ if(ROAD){const wall=new THREE.MeshStandardMaterial({color:'#8d8f8a',roughness:1}),lamp=new THREE.MeshBasicMaterial({color:'#ffd58a'});
+  const mid=northKm(25)*KM;
+  for(let s=mid-240;s<=mid+240;s+=20){const g=new THREE.Group(),l=-11.5+edgeOff(s),r=11.5,w=r-l;g.position.copy(toWorld(s,0));g.rotation.y=yawAt(s);
+   const box=(x,y,sx,sy,sz,mat)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);b.position.set(x,y,0);g.add(b)};
+   box(l,5,.8,10,22,wall);box(r,5,.8,10,22,wall);box((l+r)/2,10.3,w+.8,.6,22,wall);box((l+r)/2,9.9,.6,.15,8,lamp);
+   chunkAt(s).add(g)}}
  STATES.slice(1).forEach(([name,km])=>{const s=km*KM;const g=new THREE.Group();g.position.copy(toWorld(s,-13+edgeOff(s)));g.rotation.y=yawAt(s);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,4),new THREE.MeshBasicMaterial({map:signTex('SELAMAT DATANG KE',name.toUpperCase(),'Pandu cermat','#1d4fa3'),side:THREE.DoubleSide}));sg.position.y=4.4;g.add(sg);
   for(const x of[-4,4]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,4,.3),m.frame);p.position.set(x,1.6,0);g.add(p)}
@@ -1021,7 +1036,7 @@ function drawInfo(){
  g.fillStyle='#0f2536';g.fillRect(0,0,W,28);g.fillStyle='#cfe7ff';g.font='600 15px Barlow, sans-serif';g.textAlign='left';g.textBaseline='middle';
  g.fillText('Navigasi · E1 Utara',10,14);g.textAlign='right';const d=new Date();g.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),W-10,14);
  // route strip (south to north = bottom to top)
- const x0=40,y0=H-14,y1=40,f=km=>y0-(y0-y1)*km/805;
+ const x0=40,y0=H-14,y1=40,f=km=>y0-(y0-y1)*km/END;
  g.strokeStyle='#2b4a63';g.lineWidth=6;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0,y1);g.stroke();
  const km=player?Math.max(0,player.s/KM):0;g.strokeStyle='#28d7ff';g.beginPath();g.moveTo(x0,y0);g.lineTo(x0,f(km));g.stroke();
  g.fillStyle='#8fb0c8';g.font='600 10px Barlow, sans-serif';g.textAlign='left';for(const st of STATES){g.fillRect(x0+5,f(st[1]),6,1);g.fillText(st[2],x0+14,f(st[1])-2)}
@@ -1031,7 +1046,7 @@ function drawInfo(){
  g.fillStyle='#ffffff';g.font='800 26px "Barlow Condensed", sans-serif';g.fillText(cp.name,110,78,200);
  g.fillStyle='#ffcc1a';g.font='800 22px "Barlow Condensed", sans-serif';g.fillText(Math.max(0,(cp.s-(player?player.s:0))/1000).toFixed(2)+' km',110,104);
  g.fillStyle='#8fb0c8';g.font='600 13px Barlow, sans-serif';g.fillText(stateAt(km)[0]+' · cuaca '+(WX[curW]?WX[curW].name.toLowerCase():''),110,130);
- g.fillText('Ke '+DEST()+': '+Math.max(0,805-km).toFixed(0)+' km',110,152);
+ g.fillText('Ke '+DEST()+': '+Math.max(0,END-km).toFixed(0)+' km',110,152);
  infoTex.needsUpdate=true;
 }
 let interiorProto=null;
@@ -1276,9 +1291,9 @@ function setWeather(w){wFrom=wTo=w;wT=1;discW='';applyWeather(w,w,1);bakeEnv();w
 const LIVE={data:null,at:0,pts:[[0,1.49,103.74],[182,2.27,102.23],[300,3.05,101.70],[500,4.60,101.09],[650,5.33,100.43],[805,6.52,100.42]]};
 function liveFetch(){
  if(Date.now()-LIVE.at<600000)return;LIVE.at=Date.now();
- const col=i=>LIVE.pts.map(p=>p[i]).join(',');
+ const pts=LIVE.pts,col=i=>pts.map(p=>p[i]).join(',');
  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&current=weather_code,precipitation,is_day&timezone=Asia%2FKuala_Lumpur`)
-  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{LIVE.data=j.map(x=>x.current);$('wxChip').textContent='Cuaca langsung'}).catch(()=>{});
+  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(pts!==LIVE.pts)return;LIVE.data=j.map(x=>x.current);$('wxChip').textContent='Cuaca langsung'}).catch(()=>{});
 }
 function liveWx(at){
  if(MP.on||!LIVE.data)return null;
@@ -1326,7 +1341,7 @@ function startRace(){
  const span=R.len-s0,pct=x=>((x-s0)/span*100).toFixed(2);
  {const sts=STATES.filter(st=>st[1]*KM>s0+60&&st[1]*KM<R.len-60);
   $('track').innerHTML=`<div class="tkh"><span class="lbl2">Perjalanan</span>${ICON('route')}</div><div class="rail"><i id="tkFill"></i></div><div class="tkz" id="tkz">`+
-  `<em style="bottom:0%">${DIR?'BKH':'JHR'}</em><em class="fin" style="bottom:100%">${DIR?'JHR':'BKH'}</em>`+sts.map(st=>`<b style="bottom:${pct(st[1]*KM)}%"></b><em style="bottom:${pct(st[1]*KM)}%">${st[2]}</em>`).join('')+
+  `<em style="bottom:0%">${road().codes[DIR]}</em><em class="fin" style="bottom:100%">${road().codes[1-DIR]}</em>`+sts.map(st=>`<b style="bottom:${pct(st[1]*KM)}%"></b><em style="bottom:${pct(st[1]*KM)}%">${st[2]}</em>`).join('')+
   RNR.filter(r=>r.s>s0).map(r=>`<b style="bottom:${pct(r.s)}%;width:8px;left:51px;background:#5b8cff"></b>`).join('')+
   [player,...rivals].map((r,i)=>`<i class="dot${r.isPlayer?' me':''}" id="tk${i}" style="background:${r.color}"></i>`).join('')+`<div id="tnames"></div></div>`}
  $('menu').hidden=true;$('result').hidden=true;$('paused').hidden=true;$('hud').style.display='block';$('pauseBtn').style.display='flex';
@@ -1805,7 +1820,7 @@ function lbKey(n,pl){return (String(n||'')+'_'+String(pl||'')).toLowerCase().rep
 function lbClean(r){if(!r||typeof r!=='object')return null;const t=+r.t;if(!isFinite(t)||t<380||t>36000)return null;
  return {n:cleanNick(r.n),pl:cleanPlate(r.pl),t,car:Math.max(0,Math.min(CARS.length-1,+r.car|0)),mp:r.mp?1:0,at:+r.at||0}}
 function lbTop(list){const best=new Map();for(const x of list){const r=lbClean(x);if(!r)continue;const k=lbKey(r.n,r.pl);const o=best.get(k);if(!o||r.t<o.t)best.set(k,r)}return [...best.values()].sort((a,b)=>a.t-b.t).slice(0,10)}
-function renderLB(){const shared=LB.state==='ok'&&!DIR;const list=lbTop(shared?LB.rows:LB.local);const meK=lbKey(cleanNick(nick),myPlate);
+function renderLB(){const shared=LB.state==='ok'&&!ROUTE;const list=lbTop(shared?LB.rows:LB.local);const meK=lbKey(cleanNick(nick),myPlate);
  for(const [boxId,noteId] of [['lbMenu','lbNoteMenu'],['lbRoom','lbNoteRoom']]){const box=$(boxId);if(!box)continue;box.textContent='';
   if(LB.state==='loading'){const p=document.createElement('p');p.className='keys';p.style.margin='0';p.textContent='Memuatkan rekod…';box.append(p)}
   else if(!list.length){const p=document.createElement('p');p.className='keys';p.style.margin='0';p.textContent=`Belum ada rekod. Tamatkan lumba dari ${ORIGIN()} ke ${DEST()} dan jadilah yang pertama!`;box.append(p)}
@@ -1818,7 +1833,7 @@ function renderLB(){const shared=LB.state==='ok'&&!DIR;const list=lbTop(shared?L
 function lbSaveLocal(r){LB.local.push(r);LB.local=lbTop(LB.local);try{localStorage.setItem(lbStore(),JSON.stringify(LB.local))}catch(e){}}
 function lbRecord(rec,mine){const r=lbClean({...rec,at:Date.now()});if(!r)return;const id=String(rec.id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);if(!id||LB.seen.has(id))return;LB.seen.add(id);
  if(mine)lbSaveLocal(r);
- if(LB.db&&!DIR){try{Promise.resolve(LB.db.doc('records/'+id).set(r)).catch(()=>{if(mine){LB.cannot=true;renderLB()}})}catch(e){if(mine){LB.cannot=true}}}
+ if(LB.db&&!ROUTE){try{Promise.resolve(LB.db.doc('records/'+id).set(r)).catch(()=>{if(mine){LB.cannot=true;renderLB()}})}catch(e){if(mine){LB.cannot=true}}}
  renderLB()}
 function lbPollPeers(){if(!MP.named||!MP.startedGo)return;for(const p of roomPeers()){if(p.isMe&&p.sameTab)continue;const pr=p.presence||{};
  if(typeof pr.fin==='number'&&pr.phase==='race'){lbRecord({id:MP.startedGo+'-'+lbKey(cleanNick(pr.n),cleanPlate(pr.pl)),n:pr.n,pl:pr.pl,t:pr.fin,car:pr.car,mp:1},false)}}}
@@ -2125,7 +2140,7 @@ $('roomScr').addEventListener('click',e=>{const t=e.target.closest('button');if(
 $('backRoom').onclick=mpBackToRoom;
 window.__lumba={makePolice,flashPolice,POL,polSpawn,MP,mpSpawn,wx:()=>({curW,wFrom,wTo,wT}),forceW:()=>{wNext=0},get traffic(){return traffic},scene,renderer,bakeEnv,start:startRace,sel,get state(){return state},step,render,get player(){return player}};
 renderMenu();
-if(sel.dir)pickRoute(1);else routeUI();
+if(sel.dir)pickRoute(sel.dir);else routeUI();
 requestAnimationFrame(loop);
 liveFetch();
 }

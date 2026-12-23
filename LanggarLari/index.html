@@ -400,11 +400,11 @@ body:not(.kmore) #hf{display:none!important}
 {
 // ---------- DATA ----------
 const CARS=[
- {id:'hatch',name:'Hatchback Kompak',sub:'Gaya Myvi · lincah',top:180,acc:9.5,hand:1.2,mass:.9,type:'hatch'},
+ {id:'hatch',name:'Hatchback Kompak',sub:'Gaya Myvi · lincah',top:180,acc:10,hand:1.2,mass:.9,type:'hatch'},
  {id:'sedan',name:'Sedan Rakyat',sub:'Gaya Saga · seimbang',top:198,acc:9,hand:1.05,mass:1,type:'sedan'},
  {id:'sport',name:'Hot Hatch',sub:'Gaya Satria Neo · paling laju',top:236,acc:10.5,hand:1.1,mass:.95,type:'sport'},
- {id:'suv',name:'SUV Kompak',sub:'Gaya Ativa · tahan langgar',top:192,acc:8.4,hand:.95,mass:1.35,type:'suv'},
- {id:'mpv',name:'MPV Keluarga',sub:'Gaya Alza · stabil',top:186,acc:7.8,hand:.88,mass:1.45,type:'mpv'}];
+ {id:'suv',name:'SUV Kompak',sub:'Gaya Ativa · tahan langgar',top:192,acc:7.6,hand:.95,mass:1.35,type:'suv'},
+ {id:'mpv',name:'MPV Keluarga',sub:'Gaya Alza · stabil',top:186,acc:6.8,hand:.88,mass:1.45,type:'mpv'}];
 const COLORS=['#d81f2a','#f2f2f0','#1d1f24','#7fd8a6','#1f57c3','#f0c419','#8a8f96','#ff7a1a'];
 const MODES=[{id:'race',name:'Lumba',sub:'Lawan 3 pesaing'},{id:'dodge',name:'Elak Trafik',sub:'Sekali langgar, tamat'},{id:'time',name:'Time Attack',sub:'Kejar masa checkpoint'}];
 const CAMS=['','Belakang','Jauh','Bumper','Orbit'];
@@ -1454,18 +1454,20 @@ function inputs(){return{
 function driveRacer(r,inp,dt){
  const st=r.stats,top=st.top/3.6,wet=curW==='rain'?.85:1;
  const dmf=(r.dmg||0)/100;let topNow=top*(1-.38*dmf),acc=st.acc*(1-.3*dmf);
+ const bend=(drx(r.s+20)-drx(r.s-20))/40,pull=bend*r.v*r.v,mass=st.mass||1; // + bend turns right
+ topNow*=1-Math.min(.16,Math.abs(pull)*.028*mass);
  if(r.dead){inp={gas:false,brake:true,steer:0,nitro:false}}
  if(inp.nitro&&r.nitro>0&&inp.gas){const chased=r.isPlayer&&POL.state==='chase';topNow+=(chased?70:45)/3.6;acc*=chased?2.1:1.7;r.nitro=Math.max(0,r.nitro-22*dt);r.boost=true}else r.boost=false;
  if(inp.gas&&countdown<=0)r.v+=acc*dt*Math.max(.25,1-r.v/topNow)*1.6;
  else r.v-=(1.2+r.v*.012)*dt;
  if(r.v>topNow)r.v-=(r.v-topNow)*1.5*dt;
- if(inp.brake)r.v-=18*wet*dt;
+ if(inp.brake)r.v-=18*wet/Math.sqrt(mass)*dt;
  r.v=Math.max(0,r.v);
  const grip=st.hand*wet*Math.min(1,r.v/12);
- let targetVd=inp.steer*7.5*grip*(1-.25*dmf)+(dmf>.6&&r.v>15?Math.sin(raceT*7)*.9*(dmf-.6)*5:0),resp=6*wet;
+ let targetVd=inp.steer*7.5*grip*(1-.25*dmf)+(dmf>.6&&r.v>15?Math.sin(raceT*7)*.9*(dmf-.6)*5:0),resp=(curW==='rain'?3.4:6)/mass;
  if(r.slip>0&&r.v>8){const k=Math.min(1,r.slip);targetVd=inp.steer*1.5+r.slipDir*Math.sin(raceT*(r.slipKind==='oil'?3.2:9))*(r.slipKind==='oil'?6:4)*k;resp=r.slipKind==='oil'?1.4:3;if(r.slipKind==='oil')r.v-=1.5*dt}
  r.vd+=(targetVd-r.vd)*Math.min(1,resp*dt);
- r.d+=r.vd*dt;
+ r.d+=(r.vd-pull*.45*mass*(curW==='rain'?1.5:1))*dt;
  if(r.d>8.0){r.d=8.0;if(r.v>15){r.v*=1-.9*dt;scrape(r)}r.vd=Math.min(0,r.vd)}
  {const lo=r.isPlayer?rnrEdge(r.s)+.6:leftEdge(r.s)+.6;if(r.d<lo){r.d=lo;if(r.v>15){r.v*=1-.9*dt;if(!rnrAt(r.s)||!r.isPlayer)scrape(r)}r.vd=Math.max(0,r.vd)}}
  r.s+=r.v*dt;r.brake=inp.brake;
@@ -2110,6 +2112,7 @@ function mpBackToRoom(){
 let last=performance.now();
 const STEER_AXIS=new THREE.Vector3(0,1,0);
 let tagT=0,infoT=0,prevCam=-1,gaugeT=0,mirFrame=0,inputsNow={steer:0};
+let camSide=0;
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3(),tmp=new THREE.Vector3();
 function step(dt){
  if(countdown>0){const before=Math.ceil(countdown);countdown-=dt;const after=Math.ceil(countdown);
@@ -2164,14 +2167,14 @@ function render(dt){
  const cfg=[null,[11,4.2,20],[18,7,26],[-.2,1.25,30]][camMode]||[11,4.2,20];
  if(camMode===4){const a=raceT*.25;toWorld(s+Math.cos(a)*7,player.d+Math.sin(a)*7,2.2,camPos);camera.position.copy(camPos);toWorld(s,player.d,.7,camLook)}
  else if(camMode===3){toWorld(s+.6,player.d,cfg[1],camPos);toWorld(s+cfg[2],player.d,1.1,camLook);camera.position.copy(camPos)}
- else{toWorld(s-cfg[0],player.d*.85,cfg[1],tmp);if(prevCam!==camMode||(raceT<.05&&countdown>3.4))camera.position.copy(tmp);else camera.position.lerp(tmp,Math.min(1,8*dt));toWorld(s+cfg[2],player.d*.9,1,camLook)}
+ else{if(prevCam!==camMode||(raceT<.05&&countdown>3.4))camSide=player.d*.85;else camSide+=(player.d*.85-camSide)*Math.min(1,8*dt);toWorld(s-cfg[0],camSide,cfg[1],camera.position);toWorld(s+cfg[2],player.d*.9,1,camLook)}
  }
  prevCam=camMode;
  if(shake>0){camera.position.x+=(Math.random()-.5)*shake*(ck?.15:1);camera.position.y+=(Math.random()-.5)*shake*(ck?.1:.5);shake=Math.max(0,shake-dt*1.5)}
  if(ck&&player.v>30){camera.position.y+=(Math.random()-.5)*.004*player.v/30}
  camera.lookAt(camLook);
  if(ck)camera.rotateZ(Math.max(-.04,Math.min(.04,-(player.vd||0)*.006)));
- const fov=(ck?66:62)+Math.min(ck?10:16,player.v*.16)+(player.boost?8:0);camera.fov+=(fov-camera.fov)*Math.min(1,3*dt);
+ const fov=(ck?66:62)+Math.min(ck?10:7,player.v*(ck?.16:.1))+(player.boost?(ck?8:4):0);camera.fov+=(fov-camera.fov)*Math.min(1,3*dt);
  const nearW=ck?.04:.3;if(camera.near!==nearW){camera.near=nearW;camera.far=ck?2400:2600}camera.updateProjectionMatrix();
  player.mesh.visible=camMode!==3;
  [player,...rivals].forEach(r=>{if(!r.tag)return;const d=camera.position.distanceTo(r.mesh.position);const u=r.tag.userData,k=Math.min(4,Math.max(u.bar?1:.6,d/(u.bar?16:22)));{const wk=(u.W||256)/256;r.tag.scale.set(2.4*k*wk,2.4*u.ar*k*wk,1)}if(u.bar){const dm=Math.round(r.dmg||0);if(dm!==u.dm){u.dm=dm;if(r.dead||r.dmg>=100)u.text=(r.isPlayer?'ANDA':u.text.replace(/ · ROSAK$/,''))+' · ROSAK';drawTag(r.tag)}}r.tag.position.y=2.2+.3*k;r.tag.visible=!(r.isPlayer&&ck)&&d<600&&d>9})
@@ -2232,7 +2235,9 @@ function drawMap(){
  const g=$('mm').getContext('2d'),S=276,c=S/2,p=player.s,x0=rx(p),a=Math.atan(drx(p));
  g.clearRect(0,0,S,S);g.save();g.translate(c,c+30);g.rotate(-a);
  g.lineCap=g.lineJoin='round';g.strokeStyle='#4ec5ff';g.lineWidth=12;g.beginPath();
- for(let s=p-500;s<=p+900;s+=40)g.lineTo((rx(s)-x0)*.6,-(s-p)*.25);g.stroke();g.restore();
+ for(let s=p-500;s<=p+900;s+=40)g.lineTo((rx(s)-x0)*.6,-(s-p)*.25);g.stroke();
+ for(const r of rivals){const ds=r.s-p;if(ds<-500||ds>900)continue;g.fillStyle=r.tagColor||'#ff5a5a';g.beginPath();g.arc((rx(r.s)-x0)*.6,-ds*.25,9,0,7);g.fill()}
+ g.restore();
  g.fillStyle='#ffc857';g.beginPath();g.moveTo(c,c+6);g.lineTo(c+18,c+50);g.lineTo(c,c+40);g.lineTo(c-18,c+50);g.fill();
  g.fillStyle='#fff';g.font='700 24px Barlow, sans-serif';g.textAlign='center';g.fillText(new Date().toTimeString().slice(0,5),c,S-18);
 }

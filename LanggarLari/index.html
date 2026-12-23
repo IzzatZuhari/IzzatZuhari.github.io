@@ -142,7 +142,7 @@ kbd .ic{width:14px;height:14px}
    </div>
    <div class="gb">
     <div class="sign"><h2><svg class="ic"><use href="#i-route"/></svg>Laluan</h2>
-     <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px"><button class="opt inline" data-dir="0">E1 Utara</button><button class="opt inline" data-dir="1">E1 Selatan</button><button class="opt inline" data-dir="2">Karak Timur</button><button class="opt inline" data-dir="3">Karak Barat</button></div>
+     <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px"><button class="opt inline" data-dir="0">E1 Utara</button><button class="opt inline" data-dir="1">E1 Selatan</button><button class="opt inline" data-dir="2">Karak Timur</button><button class="opt inline" data-dir="3">Karak Barat</button><button class="opt inline" data-dir="4">LPT1 Timur</button><button class="opt inline" data-dir="5">LPT1 Barat</button><button class="opt inline" data-dir="6">LPT1+2 Timur</button><button class="opt inline" data-dir="7">LPT1+2 Barat</button></div>
      <div class="routeviz"><b>JB</b><span class="ln"></span><b>BKH</b></div>
      <div class="chips"><span class="chip"><svg class="ic"><use href="#i-pin"/></svg>37 checkpoint</span><span class="chip"><svg class="ic"><use href="#i-clock"/></svg>± 13 minit</span><span class="chip"><svg class="ic"><use href="#i-coffee"/></svg>9 R&amp;R</span><span class="chip"><svg class="ic"><use href="#i-route"/></svg>2–4 lorong sebenar</span><span class="chip"><svg class="ic"><use href="#i-cloud"/></svg><span id="wxChip">Cuaca rawak</span></span></div>
      <p class="keys" style="margin:8px 0 0;font-size:12px">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>). Forecast codes are adapted to the game’s skies and rainfall.</p>
@@ -400,7 +400,7 @@ $('menu').addEventListener('click',e=>{
  try{localStorage.setItem('lumba-sel',JSON.stringify(sel))}catch(e){}
  if(t.id!=='start')renderMenu();
 });
-function bestKey(){return `lumba-best-${ROAD?'k'+DIR:'e1-'+(DIR?'s':0)}-${sel.mode}`}
+function bestKey(){return `lumba-best-${ROAD?'xklm'[ROAD]+DIR:'e1-'+(DIR?'s':0)}-${sel.mode}`}
 function getBest(){try{return +localStorage.getItem(bestKey())||0}catch(e){return 0}}
 function fmt(t){const m=Math.floor(t/60),s=t-m*60;return `${m}:${s<10?'0':''}${s.toFixed(1)}`}
 
@@ -509,7 +509,9 @@ function signTex(top,main,sub,bg='#0f6b3e'){return canvasTex(512,256,(g,w,h)=>{g
  g.font='600 34px Barlow, sans-serif';g.fillText(top,w/2,62);g.font='800 70px "Barlow Condensed", sans-serif';g.fillText(main,w/2,150,w-40);g.font='600 34px Barlow, sans-serif';g.fillText(sub,w/2,212)})}
 
 const instDummy=new THREE.Object3D();
-function instanced(geo,mat,list){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{instDummy.position.copy(p.pos);instDummy.rotation.set(0,p.rot||0,0);instDummy.scale.setScalar(p.sc||1);if(p.scv)instDummy.scale.set(p.scv[0],p.scv[1],p.scv[2]);instDummy.updateMatrix();im.setMatrixAt(i,instDummy.matrix)});return im}
+var WATER=[]; // [from s, to s, side (-1 left, 1 right, 0 both), nearest d]
+const inWater=p=>{if(!WATER.length)return false;const s=-p.z,d=p.x-rx(s);return WATER.some(([a,b,side,near])=>s>a-8&&s<b+8&&((side<=0&&d<-near)||(side>=0&&d>OPP+near)))};
+function instanced(geo,mat,list){list=list.filter(p=>!inWater(p.pos));const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{instDummy.position.copy(p.pos);instDummy.rotation.set(0,p.rot||0,0);instDummy.scale.setScalar(p.sc||1);if(p.scv)instDummy.scale.set(p.scv[0],p.scv[1],p.scv[2]);instDummy.updateMatrix();im.setMatrixAt(i,instDummy.matrix)});return im}
 
 let lampHeads=null, lampGlow=null;
 const glowTex=canvasTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
@@ -523,6 +525,7 @@ function regionAt(km){
  const base={palm:.85,trees:.7,hill:'#2f6d3a',karst:false,city:0,kampung:.06,paddy:false,ground:'#ffffff'};
  if(st==='Melaka')Object.assign(base,{palm:.6,kampung:.25,hill:'#3d7a44'});
  if(st==='Negeri Sembilan')Object.assign(base,{palm:.45,trees:.8,kampung:.12,hill:'#2c6a36'});
+ if(ROAD>1)return Object.assign(base,{palm:.75,trees:.8,kampung:st==='Terengganu'?.18:.05});
  if(ROAD)return Object.assign(base,{palm:.05,trees:1,hill:'#24583a',city:st==='Selangor'&&km<8?.6:0,kampung:0});
  if(st==='Selangor')Object.assign(base,{palm:.3,trees:.5,city:km>300&&km<375?.9:.35,kampung:0});
  if(st==='Perak')Object.assign(base,{palm:.5,trees:.8,hill:'#40703a',karst:km>470&&km<575,kampung:.1,city:km>515&&km<532?.5:0});
@@ -580,13 +583,20 @@ const KARAK={cps:[['Gombak',5],['Genting Sempah',24],['Bukit Tinggi',34],['Lenta
  states:[['Selangor',0,'SEL'],['Pahang',26,'PHG']],lanes:[[0,3],[16,2],[50,3]].map(([km,n])=>({km,s:km*150,n})),
  rnr:[['Gombak',12],['Bentong',47]].map(([name,km])=>({name,km,s:km*150})),starts:[['Kuala Lumpur',0]],km:150,curve:2,codes:['KL','KRK'],short:['KL','KRK'],way:['timur','barat'],
  wx:[[0,3.23,101.72],[25,3.35,101.77],[60,3.41,102.03]]};
-const road=()=>ROAD?KARAK:E1,endName=back=>back?road().starts[0][0]:road().cps[road().cps.length-1][0];
+const eastRoad=(cps,states,rnr,end,code,wx)=>({cps,states,rnr:rnr.map(([name,km])=>({name,km,s:km*45})),lanes:[{km:0,s:0,n:2}],
+ starts:[['Karak',0]],km:45,curve:1,codes:['KRK',code],short:['KRK',code],way:['timur','barat'],wx});
+const LPT1=eastRoad([['Lanchang',14],['Temerloh',48],['Chenor',80],['Maran',102],['Sri Jaya',130],['Gambang',152],['Jabur',180]],[['Pahang',0,'PHG']],[['Temerloh',55],['Gambang',145]],180,'JBR',
+ [[0,3.41,102.03],[50,3.45,102.42],[100,3.59,102.77],[180,3.93,103.30]]);
+const LPT12=eastRoad([...LPT1.cps,['Chukai',215],['Paka',265],['Ajil',320],['Kuala Terengganu',360]],[['Pahang',0,'PHG'],['Terengganu',205,'TRG']],[['Temerloh',55],['Gambang',145],['Perasing',245],['Ajil',305]],360,'KT',
+ [...LPT1.wx,[260,4.64,103.43],[360,5.33,103.14]]);
+const ROADS=[E1,KARAK,LPT1,LPT12];
+const road=()=>ROADS[ROAD],endName=back=>back?road().starts[0][0]:road().cps[road().cps.length-1][0];
 const DEST=()=>endName(DIR),ORIGIN=()=>endName(!DIR);
-const northKm=km=>DIR?END-km:km,lbStore=()=>['lumba-lb','lumba-lb-s','lumba-lb-k0','lumba-lb-k1'][ROUTE];
+const northKm=km=>DIR?END-km:km,lbStore=()=>['lumba-lb','lumba-lb-s','lumba-lb-k0','lumba-lb-k1','lumba-lb-l0','lumba-lb-l1','lumba-lb-m0','lumba-lb-m1'][ROUTE];
 // sections run from their start km to the next one, so mirroring starts each at END minus its old end
 const mirror=(list,at,make)=>list.map((x,i)=>make(x,i+1<list.length?END-at(list[i+1]):0)).reverse();
 function setRoute(d){
- ROUTE=d>=0&&d<4?d|0:0;DIR=ROUTE&1;ROAD=ROUTE>>1;const N=road(),put=(a,v)=>a.splice(0,a.length,...v);
+ ROUTE=d>=0&&d<8?d|0:0;DIR=ROUTE&1;ROAD=ROUTE>>1;const N=road(),put=(a,v)=>a.splice(0,a.length,...v);
  KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;
  if(LIVE.pts!==N.wx){LIVE.pts=N.wx;LIVE.data=null;LIVE.at=0}
  put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),[N.starts[0][0],END]]:N.cps);
@@ -672,7 +682,7 @@ function buildChunk(s0,s1){
    shrubs.forEach((q,i)=>{tc.setHSL(.25+Math.random()*.08,.4+Math.random()*.2,.5+Math.random()*.3);im.setColorAt(i,tc)});g.add(im)}
  }
  // hills
- const hills=[];for(let s=s0;s<s1;s+=110){for(const side of [1,-1]){const d=side*((ROAD?110:300)+Math.random()*(ROAD?250:450))+(side>0?OPP:0);const p=toWorld(s+Math.random()*80,d);const h=rg.karst?70+Math.random()*120:30+Math.random()*90;
+ const hills=[];for(let s=s0;s<s1;s+=110){for(const side of [1,-1]){const d=side*((ROAD===1?110:300)+Math.random()*(ROAD===1?250:450))+(side>0?OPP:0);const p=toWorld(s+Math.random()*80,d);const h=rg.karst?70+Math.random()*120:30+Math.random()*90;
    hills.push({pos:p.setY(rg.karst?h/2-2:-2),scv:[60+Math.random()*90,h,60+Math.random()*90],rot:Math.random()*6})}}
  g.add(instanced(rg.karst?m.karstG:m.hillG,new THREE.MeshStandardMaterial({color:rg.karst?'#5e7d56':rg.hill,flatShading:true,roughness:1}),hills));
  // city buildings
@@ -693,9 +703,39 @@ function buildChunk(s0,s1){
  return g}
 
 let checkpoints=[];
+// ---------- SCENERY: towns, rivers and coast, placed by northbound km (stylised, not to scale) ----------
+const SCENE=[
+ {towns:[['Ayer Hitam',80],['Tanjung Malim',404],['Kuala Kangsar',565],['Alor Setar',762]],rivers:[['Sungai Muar',150],['Sungai Perak',508],['Sungai Muda',695]]},
+ {towns:[['Bentong',52]],rivers:[['Sungai Bentong',56]]},
+ {towns:[['Lanchang',14],['Temerloh',49],['Maran',102]],rivers:[['Sungai Pahang',45]]},
+ {towns:[['Lanchang',14],['Temerloh',49],['Maran',102],['Chukai',217],['Paka',262]],rivers:[['Sungai Pahang',45],['Sungai Paka',270],['Sungai Terengganu',353]],coast:[225,357]}];
+const atS=km=>northKm(km)*KM;
+function planWater(){
+ const sc=SCENE[ROAD];WATER=sc.rivers.map(([n,km])=>[atS(km)-35,atS(km)+35,0,16]);
+ // heading north up the Terengganu coast the sea is on the right; heading back it is on the left
+ if(sc.coast){const [a,b]=sc.coast.map(atS).sort((x,y)=>x-y);WATER.push([a,b,DIR?-1:1,17])}
+}
+function buildScenery(){
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+ const water=new THREE.MeshStandardMaterial({color:'#2b7f9e',roughness:.25,metalness:.2}),sand=mat('#d9c48f'),rail=mat('#e9e6dc');
+ const put=(s,d,y,geo,m,turn=0)=>{const o=new THREE.Mesh(geo,m);o.position.copy(toWorld(s,d,y));o.rotation.y=yawAt(s)+turn;chunkAt(s).add(o)};
+ const strip=new THREE.BoxGeometry(420,.1,42),beach=new THREE.BoxGeometry(9,.14,42),bar=new THREE.BoxGeometry(.4,1.1,10);
+ for(const [a,b,side,near] of WATER)for(let s=a+20;s<b;s+=40)for(const k of side?[side]:[-1,1]){
+  const edge=k<0?-near:OPP+near;put(s,edge+k*210,.45,strip,water);if(side)put(s,edge-k*3,.5,beach,sand)}
+ for(const [n,km] of SCENE[ROAD].rivers){const s=atS(km);
+  for(let q=-30;q<=30;q+=10){put(s+q,-12+edgeOff(s+q),.55,bar,rail);put(s+q,OPP+13,.55,bar,rail)}
+  put(s-45,-14+edgeOff(s),3.2,new THREE.PlaneGeometry(8,4),new THREE.MeshBasicMaterial({map:signTex('SUNGAI',n.replace('Sungai ','').toUpperCase(),'','#1d4fa3'),side:THREE.DoubleSide}))}
+ const body=new THREE.BoxGeometry(5,3,6),roof=new THREE.ConeGeometry(4.6,2.2,4),walls=['#f1ead8','#cfe3d8','#f3d3b5','#d7def0'].map(mat),red=mat('#a8432f'),gold=mat('#e0a82e');
+ const hall=new THREE.BoxGeometry(9,5,9),dome=new THREE.SphereGeometry(3.6,14,8,0,Math.PI*2,0,Math.PI/2),tower=new THREE.CylinderGeometry(.6,.8,13,8),tip=new THREE.ConeGeometry(1,2.4,8);
+ for(const [n,km] of SCENE[ROAD].towns){const s=atS(km);
+  for(let i=0;i<20;i++){const k=i%2?1:-1,d=(k<0?-24:OPP+22)+k*(i%5)*7,q=s+(i-10)*11;put(q,d,1.5,body,walls[i%4]);put(q,d,4.1,roof,red,Math.PI/4)}
+  put(s+125,-30,2.5,hall,walls[0]);put(s+125,-30,5,dome,gold);put(s+125,-37,6.5,tower,walls[0]);put(s+125,-37,14.2,tip,gold);
+  put(s-150,-14+edgeOff(s-150),3.2,new THREE.PlaneGeometry(8,4),new THREE.MeshBasicMaterial({map:signTex('PEKAN',n.toUpperCase(),'','#0f6b3e'),side:THREE.DoubleSide}))}
+}
 function buildWorld(){
- if(world.userData.built)return;world.userData.built=true;
- R.len=Math.round(CPS[CPS.length-1][1]*KM);
+ if(world.userData.built===ROUTE+1)return;
+ (world.userData.fixed||[]).forEach(o=>world.remove(o));chunks=[];world.userData.built=ROUTE+1;const before=world.children.length;
+ R.len=Math.round(CPS[CPS.length-1][1]*KM);planWater();
  for(let s=-200;s<R.len+400;s+=CH){const c=buildChunk(s,s+CH);chunks.push(c);world.add(c)}
  checkpoints=CPS.map(([name,km],i)=>({name,km,s:Math.round(km*KM),state:stateAt(km)[0]}));
  const m=mats();
@@ -717,7 +757,7 @@ function buildWorld(){
   }
  });
  // state welcome signs
- if(ROAD){const wall=new THREE.MeshStandardMaterial({color:'#8d8f8a',roughness:1}),lamp=new THREE.MeshBasicMaterial({color:'#ffd58a'});
+ if(ROAD===1){const wall=new THREE.MeshStandardMaterial({color:'#8d8f8a',roughness:1}),lamp=new THREE.MeshBasicMaterial({color:'#ffd58a'});
   const mid=northKm(25)*KM;
   for(let s=mid-240;s<=mid+240;s+=20){const g=new THREE.Group(),l=-11.5+edgeOff(s),r=11.5,w=r-l;g.position.copy(toWorld(s,0));g.rotation.y=yawAt(s);
    const box=(x,y,sx,sy,sz,mat)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);b.position.set(x,y,0);g.add(b)};
@@ -728,6 +768,8 @@ function buildWorld(){
   for(const x of[-4,4]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,4,.3),m.frame);p.position.set(x,1.6,0);g.add(p)}
   chunkAt(s).add(g)});
  buildRnr();buildLaneSigns();buildHazards();
+ buildScenery();
+ world.userData.fixed=world.children.slice(before);
  world.traverse(o=>{o.frustumCulled=false});
 }
 function chunkAt(s){return chunks.find(c=>s>=c.userData.s0&&s<c.userData.s1)||chunks[chunks.length-1]}

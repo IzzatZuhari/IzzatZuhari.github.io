@@ -489,9 +489,11 @@ const headL=new THREE.SpotLight(0xfff2cc,0,90,.5,.6,1);scene.add(headL);scene.ad
 // road geometry helpers
 let R={curve:1,len:36000};
 const LANE=3.6, LANES=[-5.4,-1.8,1.8,5.4], OPP=26;
-function rx(s){const c=R.curve;return c*(70*Math.sin(s/820)+28*Math.sin(s/310+1.3)+12*Math.sin(s/150+.4))}
-function drx(s){const c=R.curve;return c*(70/820*Math.cos(s/820)+28/310*Math.cos(s/310+1.3)+12/150*Math.cos(s/150+.4))}
-function toWorld(s,d,y=0,out=new THREE.Vector3()){const k=drx(s),L=Math.hypot(1,k);return out.set(rx(s)+d/L,y,-s+d*k/L)}
+function rx(s){const c=R.curve;return c*(70*Math.sin(s/820)+28*Math.sin(s/310+1.3)+12*Math.sin(s/150+.4))+(R.tw||0)*Math.sin(s/90)}
+function hy(s){return (R.hill??5)*(.6*Math.sin(s/260)+.4*Math.sin(s/145+2))}
+function slope(s){return (R.hill??5)*(.6/260*Math.cos(s/260)+.4/145*Math.cos(s/145+2))}
+function drx(s){const c=R.curve;return c*(70/820*Math.cos(s/820)+28/310*Math.cos(s/310+1.3)+12/150*Math.cos(s/150+.4))+(R.tw||0)/90*Math.cos(s/90)}
+function toWorld(s,d,y=0,out=new THREE.Vector3()){const k=drx(s),L=Math.hypot(1,k);return out.set(rx(s)+d/L,hy(s)+y,-s+d*k/L)}
 function yawAt(s){return -Math.atan(drx(s))}
 
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t}
@@ -639,7 +641,7 @@ const northKm=km=>DIR?END-km:km,lbStore=()=>['lumba-lb','lumba-lb-s','lumba-lb-k
 const mirror=(list,at,make)=>list.map((x,i)=>make(x,i+1<list.length?END-at(list[i+1]):0)).reverse();
 function setRoute(d){
  ROUTE=d>=0&&d<8?d|0:0;DIR=ROUTE&1;ROAD=ROUTE>>1;const N=road(),put=(a,v)=>a.splice(0,a.length,...v);
- KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;
+ KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;R.hill=[5,16,4,3][ROAD];R.tw=ROAD===1?10:0;
  if(LIVE.pts!==N.wx){LIVE.pts=N.wx;LIVE.data=null;LIVE.at=0}
  put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),[N.starts[0][0],END]]:N.cps);
  put(STATES,DIR?mirror(N.states,x=>x[1],(x,km)=>[x[0],km,x[2]]):N.states);
@@ -680,7 +682,7 @@ function buildChunk(s0,s1){
  g.add(ribbon(x=>-12+eo(x),x=>-8.6+eo(x),-.03,-.01,S,E,10,m.shoulder),ribbon(x=>OPP+8.6-eo(x),x=>OPP+12-eo(x),-.01,-.03,S,E,10,m.shoulder));
  const posts=[];for(let s=s0;s<s1;s+=4)if(!rnrAt(s,6))posts.push({pos:toWorld(s,-9.42+eo(s),.35)});g.add(instanced(m.postG,m.post,posts));
  // ground patches either side
- for(const [a,b] of [[-1400,x=>-12+eo(x)],[x=>OPP+12-eo(x),OPP+1400]])g.add(ribbon(a,b,-.06,-.06,S,E,narrow?10:25,rg.paddy?m.paddyM:m.grass,10,139));
+ for(const [a,b,y0,y1] of ROAD===1?[[-420,-110,-70,-.06],[-110,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo(x),OPP+110,-.06,-.06],[OPP+110,OPP+420,-.06,-70]]:[[-1400,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo(x),OPP+1400,-.06,-.06]])g.add(ribbon(a,b,y0,y1,S,E,narrow||ROAD===1?10:25,rg.paddy?m.paddyM:m.grass,10,139));
  // trees: oil-palm plantations in rows, mixed roadside trees, shrubs along the verge and median
  {const palms=[],trees=[],shrubs=[],nearFar=[];
   const addPalm=(p,sc,near)=>palms.push({p,sc,near,rot:Math.random()*6,h:(3.2+Math.random()*3.2)*sc,hue:Math.random()});
@@ -703,29 +705,29 @@ function buildChunk(s0,s1){
    if(Math.random()<.45)shrubs.push({p:toWorld(s+Math.random()*4,14.6+Math.random()*1.6),sc:.7+Math.random()*.7})}
   const tc=new THREE.Color();
   if(palms.length){
-   const trk=palms.map(q=>({pos:q.p.clone().setY(q.h/2),scv:[q.sc*1.15,q.h/6.6,q.sc*1.15],rot:q.rot}));
+   const trk=palms.map(q=>({pos:q.p.clone().setY(q.p.y+q.h/2),scv:[q.sc*1.15,q.h/6.6,q.sc*1.15],rot:q.rot}));
    const t=instanced(m.tg,m.bark,trk);t.castShadow=true;g.add(t);
    const fN=[],fF=[],dd=[];
-   for(const q of palms){const top=q.p.clone().setY(q.h+.2),n=q.near?(lowEnd?10:15):(lowEnd?7:10);
+   for(const q of palms){const top=q.p.clone().setY(q.p.y+q.h+.2),n=q.near?(lowEnd?10:15):(lowEnd?7:10);
     for(let k=0;k<n;k++){const f=k/n,pitch=.8-f*1.35+(Math.random()-.5)*.2,yaw=q.rot+k*2.39996;
      instDummy.position.copy(top);instDummy.rotation.set(pitch,yaw,(Math.random()-.5)*.3,'YXZ');instDummy.scale.setScalar(q.sc*(1.05-f*.3)*(.9+Math.random()*.2));instDummy.updateMatrix();
      (q.near?fN:fF).push([instDummy.matrix.clone(),q.hue])}
-    if(q.near||Math.random()<.5)for(let k=0;k<2+(Math.random()*2|0);k++){instDummy.position.copy(top).setY(q.h-.3);instDummy.rotation.set(-1.15-Math.random()*.3,Math.random()*6.3,0,'YXZ');instDummy.scale.setScalar(q.sc);instDummy.updateMatrix();dd.push(instDummy.matrix.clone())}}
+    if(q.near||Math.random()<.5)for(let k=0;k<2+(Math.random()*2|0);k++){instDummy.position.copy(top).setY(q.p.y+q.h-.3);instDummy.rotation.set(-1.15-Math.random()*.3,Math.random()*6.3,0,'YXZ');instDummy.scale.setScalar(q.sc);instDummy.updateMatrix();dd.push(instDummy.matrix.clone())}}
    for(const [list,shadow] of [[fN,true],[fF,false]]){if(!list.length)continue;const im=new THREE.InstancedMesh(frondGeo,frondMat,list.length);
     list.forEach(([mx,hu],i)=>{im.setMatrixAt(i,mx);tc.setHSL(.24+hu*.06,.35+hu*.2,.75+hu*.25);im.setColorAt(i,tc)});im.castShadow=shadow;g.add(im)}
    if(dd.length){const im=new THREE.InstancedMesh(deadGeo,deadMat,dd.length);dd.forEach((mx,i)=>im.setMatrixAt(i,mx));g.add(im)}}
   if(trees.length){
-   g.add(instanced(m.rtg,m.rbark,trees.map(q=>({pos:q.p.clone().setY(q.h/2),scv:[q.sc,q.h/4,q.sc],rot:Math.random()*6}))));
+   g.add(instanced(m.rtg,m.rbark,trees.map(q=>({pos:q.p.clone().setY(q.p.y+q.h/2),scv:[q.sc,q.h/4,q.sc],rot:Math.random()*6}))));
    const cl=[];for(const q of trees){const n=5+(Math.random()*3|0),R=1.6*q.sc,top=q.h;
     for(let k=0;k<n;k++){const a=Math.random()*6.3,r=R*Math.sqrt(Math.random()),y=top+(Math.random()-.2)*R*.9;
      cl.push({pos:q.p.clone().add(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r)),sc:R*(1.3+Math.random()*.8),rot:Math.random()*6.3,hue:Math.random()})}}
    const im=instanced(clusterGeo,leafMat,cl);cl.forEach((c,i)=>{tc.setHSL(.26+c.hue*.07,.45+c.hue*.2,.62+c.hue*.3);im.setColorAt(i,tc)});im.castShadow=true;g.add(im)}
-  if(shrubs.length){const im=instanced(clusterGeo,leafMat,shrubs.map(q=>({pos:q.p.clone().setY(.55*q.sc),sc:1.4*q.sc,rot:Math.random()*6.3})));
+  if(shrubs.length){const im=instanced(clusterGeo,leafMat,shrubs.map(q=>({pos:q.p.clone().setY(q.p.y+.55*q.sc),sc:1.4*q.sc,rot:Math.random()*6.3})));
    shrubs.forEach((q,i)=>{tc.setHSL(.25+Math.random()*.08,.4+Math.random()*.2,.5+Math.random()*.3);im.setColorAt(i,tc)});g.add(im)}
  }
  // hills
  const hills=[];for(let s=s0;s<s1;s+=110){for(const side of [1,-1]){const d=side*((ROAD===1?110:300)+Math.random()*(ROAD===1?250:450))+(side>0?OPP:0);const p=toWorld(s+Math.random()*80,d);const h=rg.karst?70+Math.random()*120:30+Math.random()*90;
-   hills.push({pos:p.setY(rg.karst?h/2-2:-2),scv:[60+Math.random()*90,h,60+Math.random()*90],rot:Math.random()*6})}}
+   hills.push({pos:p.setY(p.y+(rg.karst?h/2:0)-2-(ROAD===1?70*Math.max(0,Math.abs(d)-110)/310:0)),scv:[60+Math.random()*90,h,60+Math.random()*90],rot:Math.random()*6})}}
  g.add(instanced(rg.karst?m.karstG:m.hillG,new THREE.MeshStandardMaterial({color:rg.karst?'#5e7d56':rg.hill,flatShading:true,roughness:1}),hills));
  // city buildings
  if(rg.city>0){const b=[];for(let s=s0;s<s1;s+=22)for(const side of[1,-1]){if(Math.random()>rg.city*.55)continue;
@@ -1460,8 +1462,9 @@ function inputs(){return{
 function driveRacer(r,inp,dt){
  const st=r.stats,top=st.top/3.6,wet=curW==='rain'?.85:1;
  const dmf=(r.dmg||0)/100;let topNow=top*(1-.38*dmf),acc=st.acc*(1-.3*dmf);
- const bend=(drx(r.s+20)-drx(r.s-20))/40,pull=bend*r.v*r.v,mass=st.mass||1; // + bend turns right
- topNow*=1-Math.min(.16,Math.abs(pull)*.028*mass);
+ const bend=(drx(r.s+20)-drx(r.s-20))/40,pull=Math.max(-6,Math.min(6,bend*r.v*r.v)),mass=st.mass||1; // + bend turns right
+ topNow*=(1-Math.min(.16,Math.abs(pull)*.028*mass))*(1-1.6*slope(r.s));
+ if(r.v>1)r.v-=14*slope(r.s)*Math.sqrt(mass)*dt;
  const uses=(r.isPlayer||r.ai)&&sel.mode!=='dodge';r.dmgCd=Math.max(0,(r.dmgCd||0)-dt);
  if(uses&&r.fuel<=0)inp={...inp,gas:false,nitro:false};
  if(r.dead){inp={gas:false,brake:true,steer:0,nitro:false}}
@@ -1611,7 +1614,7 @@ function popup(t,c){const p=$('pop');p.textContent=t;p.style.color=c;p.style.opa
 
 function spin(m,v,dt){const w=m.userData.wheels;if(!w||!w.length)return;const a=v*dt/(m.userData.r||.3);for(const x of w)x.children.forEach(c=>c.rotation.x-=a)}
 function placeMesh(r,v){const p=toWorld(r.s,r.d);r.mesh.position.copy(p);
- r.mesh.rotation.y=yawAt(r.s)-Math.atan2(r.vd||0,Math.max(v,3))}
+ r.mesh.rotation.order='YXZ';r.mesh.rotation.x=Math.atan(slope(r.s));r.mesh.rotation.y=yawAt(r.s)-Math.atan2(r.vd||0,Math.max(v,3))}
 
 // ---------- AUDIO ----------
 let actx,eng,engGain,engFilter,soundOn=true;

@@ -253,6 +253,12 @@ kbd .ic{width:14px;height:14px}
 @media (max-width:760px){body:not(.touchon) #track{display:none}body:not(.touchon) #br{width:210px}}
 </style>
 <div id="hud">
+ <canvas id="mm" width="276" height="276" aria-label="Peta mini"></canvas>
+ <button class="kb" id="kCam" aria-label="Kamera"><svg class="ic"><use href="#i-camera"/></svg></button><button class="kb" id="kMore" aria-label="Lagi">•••</button>
+ <button class="kc" id="kCard" aria-expanded="false"><span class="ksh" id="kShield">E1</span><b id="kNext">—</b><span id="kDist"></span></button>
+ <div class="kc" id="kInfo" hidden><p><b id="kRoute"></b></p><p><em>KINI</em> <b id="kNow"></b></p><p><em>SETERUSNYA</em> <b id="kNext2"></b></p>
+  <div class="kst"><span>TRIP<b id="kTrip"></b></span><span>PURATA<b id="kAvg"></b></span><span>MAKS<b id="kMax"></b></span><span>LANGGAR<b id="kHits"></b></span></div><p id="kWx"></p></div>
+ <div id="kDrawer"><button id="kSound"><svg class="ic"><use href="#i-volume"/></svg></button><button id="kHide" aria-label="Sembunyi paparan">◎</button></div>
  <div class="panel" id="tl"><div class="tlh"><svg class="ic"><use href="#i-pin"/></svg><span class="now" id="now">E1 Utara</span></div><div class="next" id="next">—</div><div class="tlf"><span class="dist" id="dist"></span><span class="now" id="kmNow"></span></div></div>
  <div class="panel" id="track"></div>
  <div class="panel" id="tr"><div class="trc"><svg class="ic"><use href="#i-trophy"/></svg><div id="pos">1<small>/4</small></div></div><div class="trc"><svg class="ic"><use href="#i-clock"/></svg><div id="timer">0:00.0</div></div></div>
@@ -278,10 +284,40 @@ kbd .ic{width:14px;height:14px}
 #touch #tNitro{background:radial-gradient(circle at 50% 35%,rgba(40,215,255,.5),rgba(10,40,70,.85))}
 #touch .on{background:rgba(255,204,26,.75)!important;color:#111}
 </style>
+<style id="kembara-hud">
+#hud #tl,#hud #track,#hud #stats,#hud #gauge{display:none!important}
+#mm,.kb,.kc,#kDrawer,#pauseBtn,#hud #br,#hud #tr{position:fixed!important;margin:0!important}
+.kb,.kc,#kDrawer button,#pauseBtn,#hud #br,#hud #tr{background:rgba(14,28,38,.88)!important;border:1.5px solid rgba(255,255,255,.16)!important;color:#fff;font-family:inherit;pointer-events:auto}
+#mm{top:calc(10px + env(safe-area-inset-top,0px));left:8px;width:92px;height:92px;border-radius:50%;border:3px solid #dfe8d8;background:#22313a}
+.kb,#pauseBtn{top:calc(10px + env(safe-area-inset-top,0px))!important;width:44px!important;height:44px!important;border-radius:50%!important;align-items:center;justify-content:center;right:auto!important;transform:none!important}
+#pauseBtn{left:106px!important;z-index:7}#kCam{left:155px}#kMore{left:204px;font-weight:700}
+#hud #br{top:calc(10px + env(safe-area-inset-top,0px))!important;right:8px!important;left:auto!important;bottom:auto!important;width:104px!important;padding:4px 8px!important;border-radius:16px!important;transform:none!important}
+#br .g-num{position:static!important;transform:none!important;display:flex;align-items:baseline;justify-content:center;gap:4px;font-size:30px}#br .g-num span{font-size:30px!important}#br .g-num small{font-size:11px}
+#br .mrow{margin:1px 0!important;gap:4px!important;font-size:10px}#br .mrow .ic{width:11px!important;height:11px!important}#br .mrow b{font-size:10px!important;min-width:26px!important}
+#kCard{top:calc(62px + env(safe-area-inset-top,0px));left:106px;right:118px;height:42px;border-radius:14px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;white-space:nowrap;overflow:hidden}
+#kCard b{flex:1;overflow:hidden;text-overflow:ellipsis}.ksh{background:#ffc857;color:#111;border-radius:6px;padding:2px 6px;font-weight:700}
+#hud #tr{top:calc(148px + env(safe-area-inset-top,0px))!important;right:8px!important;left:auto!important;transform:none!important;border-radius:20px!important;zoom:.75}
+#kInfo{top:calc(158px + env(safe-area-inset-top,0px));left:50px;right:8px;max-width:340px;border-radius:14px;padding:8px 12px;font-size:13px;z-index:8}#kInfo p{margin:3px 0}#kInfo em{color:#ffc857;font-style:normal;font-size:11px}
+.kst{display:flex;justify-content:space-between;border-block:1px solid #ffffff2a;padding:5px 0;font-size:10px}.kst b{display:block;font-size:15px}
+#kDrawer{top:calc(110px + env(safe-area-inset-top,0px));left:8px;display:none;gap:6px;z-index:7}#kDrawer button{width:44px;height:44px;border-radius:50%}
+.kmore #kDrawer{display:flex;flex-direction:column}
+body:not(.kmore) #hf{display:none!important}
+#hf{position:fixed!important;top:calc(210px + env(safe-area-inset-top,0px))!important;left:8px!important;right:auto!important;bottom:auto!important;flex-direction:column!important;transform:none!important}
+.khide #mm,.khide #kCard,.khide #kInfo,.khide #hud #tr{display:none!important}
+#touch button{border-radius:18px!important;background:rgba(200,205,210,.28)!important;border:1.5px solid rgba(255,255,255,.55)!important}
+#touch #tLeft,#touch #tRight{width:70px!important;height:88px!important}
+#touch #tLeft{left:10px!important;border-radius:44px 12px 12px 44px!important}#touch #tRight{left:120px!important;border-radius:12px 44px 44px 12px!important}
+#kWheel{position:absolute;left:78px;bottom:36px;width:44px;height:44px;border-radius:50%;border:6px solid #fff;background:linear-gradient(#fff,#fff) center/100% 5px no-repeat;box-sizing:border-box}
+#touch #tGas{right:10px!important;width:70px!important;height:150px!important}
+#touch #tBrake{right:90px!important;width:74px!important;height:70px!important}
+#touch #tNitro{left:auto!important;right:90px!important;bottom:92px!important;width:74px!important;height:58px!important;transform:skewX(-8deg);border-color:#ffc857!important}
+#touch button.on{background:rgba(255,204,26,.75)!important}
+</style>
 <div id="chatFeed" aria-live="polite"></div>
 <div id="qm" hidden><div class="qchips" id="raceQuick"></div></div>
 <div id="hf"><button id="bHorn" aria-label="Hon"><svg class="ic"><use href="#i-horn"/></svg><span>HON</span><small>H</small></button><button id="bFlash" aria-label="Lampu tinggi"><svg class="ic"><use href="#i-beam"/></svg><span>LAMPU</span><small>F</small></button><button id="bChat" aria-label="Chat" hidden><svg class="ic"><use href="#i-chat"/></svg><span>CHAT</span><small>T</small></button></div>
 <div id="touch">
+ <i id="kWheel" aria-hidden="true"></i>
  <button id="tLeft" style="left:12px" aria-label="Kiri"><svg class="ic"><use href="#i-left"/></svg></button><button id="tRight" style="left:96px" aria-label="Kanan"><svg class="ic"><use href="#i-right"/></svg></button>
  <button id="tNitro" style="left:61px;bottom:98px;width:64px;height:64px" aria-label="Nitro"><svg class="ic"><use href="#i-zap"/></svg>N₂O</button>
  <button id="tBrake" style="right:96px" aria-label="Brek"><svg class="ic"><use href="#i-brake"/></svg>BREK</button><button id="tGas" style="right:12px" aria-label="Gas"><svg class="ic"><use href="#i-gas"/></svg>GAS</button>
@@ -2185,6 +2221,34 @@ renderMenu();
 if(sel.dir)pickRoute(sel.dir);else routeUI();
 requestAnimationFrame(loop);
 liveFetch();
+// ---------- in-race HUD: mini map, next-stop card, trip panel ----------
+let kMaxV=0,kSum=0,kN=0,kRace=null;
+$('kCam').onclick=cycleCam;
+$('kMore').onclick=()=>document.body.classList.toggle('kmore');
+$('kHide').onclick=()=>document.body.classList.toggle('khide');
+$('kSound').onclick=()=>dispatchEvent(new KeyboardEvent('keydown',{key:'m',code:'KeyM'}));
+$('kCard').onclick=()=>{const i=$('kInfo');i.hidden=!i.hidden;$('kCard').setAttribute('aria-expanded',!i.hidden)};
+function drawMap(){
+ const g=$('mm').getContext('2d'),S=276,c=S/2,p=player.s,x0=rx(p),a=Math.atan(drx(p));
+ g.clearRect(0,0,S,S);g.save();g.translate(c,c+30);g.rotate(-a);
+ g.lineCap=g.lineJoin='round';g.strokeStyle='#4ec5ff';g.lineWidth=12;g.beginPath();
+ for(let s=p-500;s<=p+900;s+=40)g.lineTo((rx(s)-x0)*.6,-(s-p)*.25);g.stroke();g.restore();
+ g.fillStyle='#ffc857';g.beginPath();g.moveTo(c,c+6);g.lineTo(c+18,c+50);g.lineTo(c,c+40);g.lineTo(c-18,c+50);g.fill();
+ g.fillStyle='#fff';g.font='700 24px Barlow, sans-serif';g.textAlign='center';g.fillText(new Date().toTimeString().slice(0,5),c,S-18);
+}
+setInterval(()=>{
+ if($('hud').style.display!=='block'||!player||!checkpoints[nextCp])return;
+ if(kRace!==player){kRace=player;kMaxV=kSum=kN=0}
+ const v=+$('spd').textContent||0;if(state==='race'&&$('paused').hidden&&countdown<=0){kMaxV=Math.max(kMaxV,v);kSum+=v;kN++}
+ const nx=checkpoints[nextCp],d=Math.max(0,(nx.s-player.s)/KM).toFixed(1)+' km',shield=ROAD?'E8':'E1';
+ const set=(id,t)=>{$(id).textContent=t};
+ set('kShield',shield);set('kNext',nx.name);set('kDist',d);set('kNext2',nx.name+' · '+d);
+ set('kRoute',shield+' '+['Utara','Selatan','Karak Timur','Karak Barat','LPT1 Timur','LPT1 Barat','LPT1+2 Timur','LPT1+2 Barat'][ROUTE]);
+ set('kNow',nextCp?checkpoints[nextCp-1].name:ORIGIN());
+ set('kTrip',Math.max(0,(player.s-startS)/KM).toFixed(1)+' km');set('kAvg',kN?Math.round(kSum/kN):0);set('kMax',kMaxV);set('kHits',hits);
+ set('kWx',new Date().toTimeString().slice(0,5)+' · '+(!MP.on&&LIVE.data?'Langsung · ':'')+(WX[curW]?WX[curW].name:''));
+ drawMap();
+},200);
 }
 </script>
 

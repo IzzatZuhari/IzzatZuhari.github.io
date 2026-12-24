@@ -349,6 +349,7 @@ body:not(.kmore) #hf{display:none!important}
 .kvol{font-size:13px;margin:4px 0 10px}.kvol label{display:flex;justify-content:space-between;gap:10px;align-items:center}.kvol input{flex:1;max-width:220px}.kvol a{color:#ffc857}
 #touch #tNitro{left:10px!important;right:auto!important;bottom:108px!important}
 #touch #kUp,#touch #kDn{bottom:176px!important}
+#kCard{max-width:340px}
 </style>
 <div id="loader"><h1>LANGGAR LARI</h1><i></i><p>Memuatkan kereta…</p></div>
 <div id="chatFeed" aria-live="polite"></div>
@@ -538,10 +539,11 @@ const headL=new THREE.SpotLight(0xfff2cc,0,90,.5,.6,1);scene.add(headL);scene.ad
 // road geometry helpers
 let R={curve:1,len:36000};
 const LANE=3.6, LANES=[-5.4,-1.8,1.8,5.4];let OPP=26;
-function rx(s){const c=R.curve;return c*(70*Math.sin(s/820)+28*Math.sin(s/310+1.3)+12*Math.sin(s/150+.4))+(R.tw||0)*Math.sin(s/90)}
+const tougeX=s=>53.5*Math.asin(.8*Math.sin(s/67+.7*Math.sin(s/181)));
+function rx(s){if(R.touge)return tougeX(s);const c=R.curve;return c*(70*Math.sin(s/820)+28*Math.sin(s/310+1.3)+12*Math.sin(s/150+.4))+(R.tw||0)*Math.sin(s/90)}
 function hy(s){return (R.hill??5)*(.6*Math.sin(s/260)+.4*Math.sin(s/145+2))}
 function slope(s){return (R.hill??5)*(.6/260*Math.cos(s/260)+.4/145*Math.cos(s/145+2))}
-function drx(s){const c=R.curve;return c*(70/820*Math.cos(s/820)+28/310*Math.cos(s/310+1.3)+12/150*Math.cos(s/150+.4))+(R.tw||0)/90*Math.cos(s/90)}
+function drx(s){if(R.touge)return tougeX(s+.5)-tougeX(s-.5);const c=R.curve;return c*(70/820*Math.cos(s/820)+28/310*Math.cos(s/310+1.3)+12/150*Math.cos(s/150+.4))+(R.tw||0)/90*Math.cos(s/90)}
 function toWorld(s,d,y=0,out=new THREE.Vector3()){const k=drx(s),L=Math.hypot(1,k);return out.set(rx(s)+d/L,hy(s)+y,-s+d*k/L)}
 function yawAt(s){return -Math.atan(drx(s))}
 
@@ -606,7 +608,14 @@ function signTex(top,main,sub,bg='#0f6b3e'){return canvasTex(512,256,(g,w,h)=>{g
 const instDummy=new THREE.Object3D();
 var WATER=[]; // [from s, to s, side (-1 left, 1 right, 0 both), nearest d]
 const inWater=p=>{if(!WATER.length)return false;const s=-p.z,d=p.x-rx(s);return WATER.some(([a,b,side,near])=>s>a-8&&s<b+8&&((side<=0&&d<-near)||(side>=0&&d>OPP+near)))};
-function instanced(geo,mat,list){list=list.filter(p=>!inWater(p.pos));const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{instDummy.position.copy(p.pos);instDummy.rotation.set(0,p.rot||0,0);instDummy.scale.setScalar(p.sc||1);if(p.scv)instDummy.scale.set(p.scv[0],p.scv[1],p.scv[2]);instDummy.updateMatrix();im.setMatrixAt(i,instDummy.matrix)});return im}
+// Gerik ground height beside the road: cut slope on the left, ravine on the right, flat at the R&R
+const nearRnr=s=>RNR.some(r=>Math.abs(r.s+120-s)<520);
+const lerpAt=(x,pts)=>{if(x<=0)return 0;for(let i=1;i<pts.length;i++)if(x<=pts[i][0]){const[a,p]=pts[i-1],[b,q]=pts[i];return p+(q-p)*(x-a)/(b-a)}return pts[pts.length-1][1]};
+const LEFT=[[0,0],[10,11],[36,28],[96,38]],RIGHT=[[0,0],[10,-9],[34,-30],[104,-52]];
+function terr(s,d){if(ROAD!==4)return 0;const u=edgeOff(s)-13-d;if(u>0)return nearRnr(s)?0:lerpAt(u,LEFT);return lerpAt(d-(OPP+12-oppEdge(s)),RIGHT)}
+// scenery beside the road moves up or down with the ground
+const onGround=p=>{if(ROAD!==4)return p;const s=-p.pos.z,d=p.pos.x-rx(s);if(Math.abs(d)>110)return p;const h=terr(s,d);return h?{...p,pos:p.pos.clone().setY(p.pos.y+h)}:p};
+function instanced(geo,mat,list){list=list.filter(p=>!inWater(p.pos)).map(onGround);const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{instDummy.position.copy(p.pos);instDummy.rotation.set(0,p.rot||0,0);instDummy.scale.setScalar(p.sc||1);if(p.scv)instDummy.scale.set(p.scv[0],p.scv[1],p.scv[2]);instDummy.updateMatrix();im.setMatrixAt(i,instDummy.matrix)});return im}
 
 let lampHeads=null, lampGlow=null;
 const glowTex=canvasTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
@@ -717,7 +726,7 @@ const northKm=km=>DIR?END-km:km,lbStore=()=>['lumba-lb','lumba-lb-s','lumba-lb-k
 const mirror=(list,at,make)=>list.map((x,i)=>make(x,i+1<list.length?END-at(list[i+1]):0)).reverse();
 function setRoute(d){
  ROUTE=d>=0&&d<10?d|0:0;DIR=ROUTE&1;ROAD=ROUTE>>1;const N=road(),put=(a,v)=>a.splice(0,a.length,...v);
- KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;OPP=ROAD===4?17.2:26;R.hill=[5,16,4,3,20][ROAD];R.tw=[0,10,0,0,22][ROAD];
+ KM=N.km;END=N.cps[N.cps.length-1][1];R.curve=N.curve;R.touge=ROAD===4;OPP=ROAD===4?17.2:26;R.hill=[5,16,4,3,20][ROAD];R.tw=[0,10,0,0,22][ROAD];
  if(LIVE.pts!==N.wx){LIVE.pts=N.wx;LIVE.data=null;LIVE.at=0}
  put(CPS,DIR?[...N.cps.slice(0,-1).reverse().map(([n,km])=>[n,+(END-km).toFixed(1)]),[N.starts[0][0],END]]:N.cps);
  put(STATES,DIR?mirror(N.states,x=>x[1],(x,km)=>[x[0],km,x[2]]):N.states);
@@ -762,10 +771,11 @@ function buildChunk(s0,s1){
  {let a=S;const gaps=RNR.filter(r=>r.s+RD>S&&r.s+RA<E).map(r=>[r.s+RA-6,r.s+RD+6]);
   const gr=x=>-9.3+eo(x);for(const [x,y] of gaps){if(x>a+6)g.add(ribbon(gr,gr,.45,.82,a,Math.min(x,E),6,m.steel));a=Math.max(a,y)}
   if(E>a+6)g.add(ribbon(gr,gr,.45,.82,a,E,6,m.steel))}
- g.add(ribbon(x=>-12+eo(x),x=>-8.6+eo(x),-.03,-.01,S,E,10,m.shoulder),ribbon(x=>OPP+8.6-eo(x),x=>OPP+12-eo(x),-.01,-.03,S,E,10,m.shoulder));
+ g.add(ribbon(x=>-12+eo(x),x=>-8.6+eo(x),-.03,-.01,S,E,10,m.shoulder),ribbon(x=>OPP+8.6-eo2(x),x=>OPP+12-eo2(x),-.01,-.03,S,E,10,m.shoulder));
  const posts=[];for(let s=s0;s<s1;s+=4)if(!rnrAt(s,6))posts.push({pos:toWorld(s,-9.42+eo(s),.35)});g.add(instanced(m.postG,m.post,posts));
  // ground patches either side
- for(const [a,b,y0,y1] of ROAD===1||ROAD===4?[[-420,-110,-70,-.06],[-110,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo(x),OPP+110,-.06,-.06],[OPP+110,OPP+420,-.06,-70]]:[[-1400,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo(x),OPP+1400,-.06,-.06]])g.add(ribbon(a,b,y0,y1,S,E,narrow||ROAD===1||ROAD===4?10:25,rg.paddy?m.paddyM:m.grass,10,139));
+ if(ROAD===4)buildCliffs(g,S,E);
+ else for(const [a,b,y0,y1] of ROAD===1?[[-420,-110,-70,-.06],[-110,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo2(x),OPP+110,-.06,-.06],[OPP+110,OPP+420,-.06,-70]]:[[-1400,x=>-12+eo(x),-.06,-.06],[x=>OPP+12-eo2(x),OPP+1400,-.06,-.06]])g.add(ribbon(a,b,y0,y1,S,E,narrow||ROAD===1||ROAD===4?10:25,rg.paddy?m.paddyM:m.grass,10,139));
  // trees: oil-palm plantations in rows, mixed roadside trees, shrubs along the verge and median
  {const palms=[],trees=[],shrubs=[],nearFar=[];
   const addPalm=(p,sc,near)=>palms.push({p,sc,near,rot:Math.random()*6,h:(3.2+Math.random()*3.2)*sc,hue:Math.random()});
@@ -820,12 +830,12 @@ function buildChunk(s0,s1){
  // kampung houses
  if(rg.kampung>0){const hs=[],rf=[];for(let s=s0;s<s1;s+=18)for(const side of[1,-1]){if(Math.random()>rg.kampung)continue;
    let d=side<0?-30-Math.random()*120:OPP+30+Math.random()*120;if(rnrBlock(s,d))continue;d+=side*-eo(s);const w=6+Math.random()*3;const p=toWorld(s,d,1.2);
-   hs.push({pos:p.clone(),scv:[w,3.2,w*1.3],rot:yawAt(s)});rf.push({pos:p.clone().setY(2.75),scv:[w*1.15,2.6,w*1.5],rot:yawAt(s)})}
+   hs.push({pos:p.clone(),scv:[w,3.2,w*1.3],rot:yawAt(s)});rf.push({pos:p.clone().setY(p.y+2.75),scv:[w*1.15,2.6,w*1.5],rot:yawAt(s)})}
   if(hs.length){const hm=instanced(m.boxB,m.house,hs),tc=new THREE.Color();hs.forEach((x,i)=>{tc.setHSL([.1,.15,.5,.33,.0][Math.random()*5|0],.35,.62+Math.random()*.15);hm.setColorAt(i,tc)});g.add(hm,instanced(m.roofG,m.roof,rf))}}
  // lampposts
- const poles=[],heads=[];for(let s=Math.ceil(s0/55)*55;s<s1&&ROAD!==4;s+=55){const p=toWorld(s,12.9);poles.push({pos:p.clone().setY(5)});const y=yawAt(s);for(const dd of [3.2,-3.2])heads.push({pos:toWorld(s,12.9+dd).setY(9.8),rot:y})}
- if(poles.length){g.add(instanced(m.poleG,m.pole,poles),instanced(m.headG,m.head,heads),instanced(m.box,m.pole,poles.map(p=>({pos:p.pos.clone().setY(9.9),scv:[6.4,.12,.12]}))));
-  const gl=new THREE.Points(new THREE.BufferGeometry().setFromPoints(heads.map(h=>h.pos.clone().setY(9.55))),m.glow);gl.userData.lampGlow=true;g.add(gl)}
+ const poles=[],heads=[];for(let s=Math.ceil(s0/55)*55;s<s1&&ROAD!==4;s+=55){const p=toWorld(s,12.9);poles.push({pos:p.clone().setY(p.y+5)});const y=yawAt(s);for(const dd of [3.2,-3.2])heads.push({pos:toWorld(s,12.9+dd,9.8),rot:y})}
+ if(poles.length){g.add(instanced(m.poleG,m.pole,poles),instanced(m.headG,m.head,heads),instanced(m.box,m.pole,poles.map(p=>({pos:p.pos.clone().setY(p.pos.y+4.9),scv:[6.4,.12,.12]}))));
+  const gl=new THREE.Points(new THREE.BufferGeometry().setFromPoints(heads.map(h=>h.pos.clone().setY(h.pos.y-.25))),m.glow);gl.userData.lampGlow=true;g.add(gl)}
  g.traverse(o=>{o.frustumCulled=false});
  return g}
 
@@ -838,8 +848,33 @@ const SCENE=[
  {towns:[['Lanchang',14],['Temerloh',49],['Maran',102],['Chukai',217],['Paka',262]],rivers:[['Sungai Pahang',45],['Sungai Paka',270],['Sungai Terengganu',353]],coast:[225,357]},
  {towns:[],rivers:[['Tasik Banding',48]]}];
 const atS=km=>northKm(km)*KM;
+let soilMat=null,jungleMat=null;
+function buildCliffs(g,S,E){
+ const m=mats();
+ if(!soilMat){soilMat=new THREE.MeshStandardMaterial({roughness:1,side:THREE.DoubleSide,map:canvasTex(256,256,(c,w,h)=>{c.fillStyle='#8b5a3a';c.fillRect(0,0,w,h);
+   for(let i=0;i<2600;i++){const y=Math.random()*h;c.fillStyle=['#a56c44','#6e442b','#b98a5e','#4f6b34'][Math.random()*(y<h*.3?4:3)|0];c.fillRect(Math.random()*w,y,1+Math.random()*6,1+Math.random()*3)}})});
+  soilMat.map.wrapS=soilMat.map.wrapT=THREE.RepeatWrapping;
+  photoMap('soil_color.jpg',t=>{t.encoding=THREE.sRGBEncoding;soilMat.map=t;soilMat.needsUpdate=true});photoMap('soil_normal.jpg',t=>{soilMat.normalMap=t;soilMat.needsUpdate=true})}
+ if(!jungleMat){jungleMat=m.grass.clone();jungleMat.color.multiply(new THREE.Color('#5f8f55'))}
+ // one band from offset o0 to o1 outward from a road edge, with heights taken from the profile
+ const band=(a,b,pts,mat,flatAtRnr)=>{for(let s0=S;s0<E;s0+=80){const s1=Math.min(E,s0+80),flat=flatAtRnr&&nearRnr((s0+s1)/2),h=o=>flat?-.06:lerpAt(o,pts)-.06;
+   const left=flatAtRnr,x=o=>left?q=>edgeOff(q)-13-o:q=>OPP+12-oppEdge(q)+o;
+   g.add(ribbon(x(left?b:a),x(left?a:b),h(left?b:a),h(left?a:b),s0,s1,8,flat?m.grass:mat,10,left?3:5))}};
+ band(0,10,LEFT,soilMat,true);band(10,36,LEFT,m.grass,true);band(36,96,LEFT,jungleMat,true);
+ band(0,10,RIGHT,soilMat);band(10,34,RIGHT,m.grass);band(34,104,RIGHT,jungleMat);
+ // valley floor, then the ridge across it
+ band(104,240,[[104,-62],[240,-66]],jungleMat);band(240,330,[[240,-66],[330,34]],jungleMat);
+ g.add(ribbon(q=>edgeOff(q)-13,q=>-12+edgeOff(q),-.06,-.06,S,E,8,m.grass,10,1));
+ // barrier along the drop
+ const rail=m.box,edge=q=>OPP+11.4-oppEdge(q);
+ g.add(ribbon(edge,q=>edge(q)+.12,.55,.9,S,E,5,rail,4,1));
+ const posts=[];for(let s=Math.ceil(S/6)*6;s<E;s+=6)posts.push({pos:toWorld(s,edge(s),.4),scv:[.16,.8,.16],rot:yawAt(s)});
+ if(posts.length)g.add(instanced(m.box,m.pole,posts));
+ const canopy=[];for(let s=S;s<E;s+=4)canopy.push({pos:toWorld(s,OPP+24+Math.random()*90,1),sc:3+Math.random()*3,rot:Math.random()*6.3});
+ const cm=instanced(clusterGeo,leafMat,canopy),tint=new THREE.Color();canopy.forEach((c,i)=>{if(i<cm.count)cm.setColorAt(i,tint.setHSL(.27+Math.random()*.06,.35,.45+Math.random()*.25))});g.add(cm);
+}
 function planWater(){
- const sc=SCENE[ROAD];WATER=sc.rivers.map(([n,km])=>[atS(km)-35,atS(km)+35,0,16]);
+ const sc=SCENE[ROAD];WATER=(ROAD===4?[]:sc.rivers).map(([n,km])=>[atS(km)-35,atS(km)+35,0,16]);
  // heading north up the Terengganu coast the sea is on the right; heading back it is on the left
  if(sc.coast){const [a,b]=sc.coast.map(atS).sort((x,y)=>x-y);WATER.push([a,b,DIR?-1:1,17])}
 }
@@ -850,7 +885,7 @@ function buildScenery(){
  const strip=new THREE.BoxGeometry(420,.1,42),beach=new THREE.BoxGeometry(9,.14,42),bar=new THREE.BoxGeometry(.4,1.1,10);
  for(const [a,b,side,near] of WATER)for(let s=a+20;s<b;s+=40)for(const k of side?[side]:[-1,1]){
   const edge=k<0?-near:OPP+near;put(s,edge+k*210,.45,strip,water);if(side)put(s,edge-k*3,.5,beach,sand)}
- for(const [n,km] of SCENE[ROAD].rivers){const s=atS(km);
+ for(const [n,km] of ROAD===4?[]:SCENE[ROAD].rivers){const s=atS(km);
   for(let q=-30;q<=30;q+=10){put(s+q,-12+edgeOff(s+q),.55,bar,rail);put(s+q,OPP+13,.55,bar,rail)}
   put(s-45,-14+edgeOff(s),3.2,new THREE.PlaneGeometry(8,4),new THREE.MeshBasicMaterial({map:signTex('SUNGAI',n.replace('Sungai ','').toUpperCase(),'','#1d4fa3'),side:THREE.DoubleSide}))}
  const body=new THREE.BoxGeometry(5,3,6),roof=new THREE.ConeGeometry(4.6,2.2,4),walls=['#f1ead8','#cfe3d8','#f3d3b5','#d7def0'].map(mat),red=mat('#a8432f'),gold=mat('#e0a82e');
@@ -886,7 +921,7 @@ function buildNight(){
    disc:new THREE.PlaneGeometry(17,30).rotateX(-Math.PI/2),quad:new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),
    tar:new THREE.MeshStandardMaterial({color:'#08090a',transparent:true,opacity:.3,roughness:.45,depthWrite:false}),
    eye:new THREE.PointsMaterial({size:.45,map:glow,color:'#ffd27a',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false})}}
- const tint=['#ffd9a0','#ffb060','#cfe4ff','#fff2d0'].map(c=>new THREE.Color(c)),rural=ROAD===4?.15:1;
+ const tint=['#ffd9a0','#ffb060','#cfe4ff','#fff2d0'].map(c=>new THREE.Color(c)),rural=ROAD===4?0:1;
  for(const c of chunks){const s0=c.userData.s0,s1=c.userData.s1,pos=[],col=[];
   const pools=[];for(let s=Math.ceil(s0/55)*55;s<s1;s+=55)if(ROAD!==4)for(const d of[9.7,16.1])pools.push([s,d]);
   if(pools.length){const im=new THREE.InstancedMesh(nightMats.disc,nightMats.pool,pools.length),o=new THREE.Object3D();
@@ -919,8 +954,8 @@ function buildWorld(){
    fl.rotation.x=-Math.PI/2;fl.position.set(0,.03,8);g.add(fl);holder.add(g);
   }else{
    const g=new THREE.Group();g.position.copy(toWorld(c.s-40,0));g.rotation.y=yawAt(c.s-40);
-   for(const x of [-9.6,9.8]){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,8,.5),m.frame);p.position.set(x,4,0);g.add(p)}
-   const beam=new THREE.Mesh(new THREE.BoxGeometry(20,.5,.5),m.frame);beam.position.y=7.8;g.add(beam);
+   for(const x of [-9.6,ROAD===4?20:9.8]){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,8,.5),m.frame);p.position.set(x,4,0);g.add(p)}
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(20,.5,.5),m.frame);beam.position.y=7.8;if(ROAD===4){beam.scale.x=1.5;beam.position.x=5.1}g.add(beam);
    const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,4.5),new THREE.MeshBasicMaterial({map:signTex(`CHECKPOINT ${i+1} / ${checkpoints.length}`,c.name,`KM ${Math.round(c.km)} · ${c.state}`)}));sg.position.set(2,8.2,.3);g.add(sg);
    holder.add(g);
   }
@@ -1448,7 +1483,7 @@ function stepRider(r,dt){r.t+=dt;
 }
 function updateCrashFx(dt){
  for(const t of traffic){if(!t.wreck)continue;
-  if(t.moto){t.mesh.rotation.z=-t.wreck.side*1.38*t.wreck.tilt;t.mesh.position.y=.12*t.wreck.tilt;continue}
+  if(t.moto){t.mesh.rotation.z=-t.wreck.side*1.38*t.wreck.tilt;t.mesh.position.y=hy(t.s)+.12*t.wreck.tilt;continue}
   if(Math.abs(t.s-player.s)>450)continue;t.wreck.smokeT-=dt;if(t.wreck.smokeT<=0){t.wreck.smokeT=.07;puff(t.mesh.localToWorld(_v3.set((Math.random()-.5)*.6,.95,-t.hl+.55)),t.wreck.t<6)}}
  for(const p of smokePool){if(!p.sp.visible)continue;p.life+=dt;const k=p.life/p.max;if(k>=1){p.sp.visible=false;continue}
   p.sp.position.x+=p.vx*dt;p.sp.position.y+=p.vy*dt;p.sp.position.z+=p.vz*dt;const sc=p.s0+k*4.6;p.sp.scale.set(sc,sc,1);p.sp.material.opacity=.6*(1-k)*Math.min(1,k*6)}
@@ -1627,6 +1662,7 @@ function driveRacer(r,inp,dt){
  if(r.ai)for(const o of[player,...traffic]){const gap=o.s-r.s;if(o!==r&&gap>3&&gap<7+r.v*.6&&Math.abs(o.d-r.d)<1.9&&o.v<r.v){r.v=Math.max(o.v,r.v-28*dt);break}}
  const st=r.stats,top=st.top/3.6,wet=curW==='rain'?.85:1;
  const dmf=(r.dmg||0)/100;let topNow=top*(1-.38*dmf),acc=st.acc*(1-.3*dmf);
+ if(R.touge){const k=Math.abs(drx(r.s+22)-drx(r.s+10))/12,max=Math.max(24,Math.sqrt(19/(k+1e-4)));if(r.v>max)r.v=Math.max(max,r.v-16*dt)}
  const bend=(drx(r.s+20)-drx(r.s-20))/40,pull=Math.max(-6,Math.min(6,bend*r.v*r.v)),mass=st.mass||1; // + bend turns right
  topNow*=(1-Math.min(.16,Math.abs(pull)*.028*mass))*(1-1.6*slope(r.s));
  if(r.v>1)r.v-=14*slope(r.s)*Math.sqrt(mass)*dt;
@@ -1727,9 +1763,9 @@ function updateTraffic(dt){
   let rk=1.5;if(t.hr&&t.hr.t>0&&t.hr.kind!=='yield'){if(t.hr.kind==='brake'){tv=Math.min(tv,t.base*.35);rk=4}else tv=Math.min(tv,t.base*.7)}
   t.v+=(tv-t.v)*Math.min(1,rk*dt);
   const laneFree=nl=>{for(const o of traffic)if(o!==t&&Math.abs(o.s-t.s)<14&&Math.abs(o.d-LANES[nl])<2)return false;for(const r of [player,...rivals])if(Math.abs(r.s-t.s)<10&&Math.abs(r.d-LANES[nl])<2.2)return false;return true};
-  const hz=HAZ.find(h=>h.kind!=='car'&&h.s+h.len/2>t.s&&h.s-h.len/2-t.s<70&&t.d>h.d0-1&&t.d<h.d1+1);
+  const hz=HAZ.find(h=>h.kind!=='car'&&h.s+h.len/2>t.s&&h.s-h.len/2-t.s<130&&t.d>h.d0-1&&t.d<h.d1+1);
   if(hz){const nl=[0,1,2,3].filter(l=>l>=ml&&(LANES[l]<hz.d0-1||LANES[l]>hz.d1+1)).sort((a,b)=>Math.abs(a-t.lane)-Math.abs(b-t.lane))[0];
-   if(nl!==undefined&&!t.sig){const step=t.lane+Math.sign(nl-t.lane);if(step!==t.lane&&laneFree(step))t.sig={nl:step,t:.25,go:false}}
+   if(nl!==undefined&&!t.sig){const step=t.lane+Math.sign(nl-t.lane);if(step!==t.lane&&(laneFree(step)||hz.s-hz.len/2-t.s<45))t.sig={nl:step,t:.25,go:false}}
    else if(nl===undefined)t.v=Math.min(t.v,8)}
   t.chg-=dt;
   if(t.chg<0&&!t.truck&&!t.sig){const nl=Math.max(ml,Math.min(3,t.lane+(Math.random()<.5?-1:1)));
@@ -1824,8 +1860,8 @@ function toggleSound(){soundOn=!soundOn;if(soundOn&&state==='race')audioStart();
 const GEARS=[.22,.4,.6,.8,1];let manual=false,gear=1;try{manual=localStorage.getItem('lumba-manual')==='1'}catch(e){}
 const shift=d=>{if(manual)gear=Math.max(1,Math.min(5,gear+d))};
 // [idle pitch, rev range, speed pitch, waveform, filter]
-const ENG={waja:[56,95,1.45,'sawtooth',700],z370:[60,160,2,'sawtooth',1500],seal:[150,60,3.2,'sine',2400],city:[72,95,1.6,'square',520],hatch:[62,100,1.5,'sawtooth',650],bezza:[60,80,1.3,'triangle',900],sedan:[52,90,1.4,'sawtooth',600],sport:[68,150,1.9,'sawtooth',1200],suv:[42,70,1.1,'sawtooth',480],cross:[50,120,1.7,'sawtooth',850],big:[34,60,.9,'square',420],mpv:[46,65,1,'triangle',650]};
-function engineUpdate(v,boost){if(!actx||!soundOn)return;const E=ENG[CARS[sel.car].type]||ENG.sedan;if(eng.type!==E[3])eng.type=E[3];const gearV=manual?Math.min(1,v/((player?player.stats.top:200)/3.6*GEARS[gear-1])):v%14/14;const f=E[0]+gearV*E[1]+v*E[2];eng.frequency.setTargetAtTime(f,actx.currentTime,.05);eng.e2.frequency.setTargetAtTime(f/2,actx.currentTime,.05);engFilter.frequency.setTargetAtTime(boost?1800:E[4]+v*8,actx.currentTime,.1)}
+const ENG={waja:[56,95,1.45,'sawtooth',700],z370:[60,160,2,'sawtooth',1500],seal:[120,0,15,'sine',7000],city:[72,95,1.6,'square',520],hatch:[62,100,1.5,'sawtooth',650],bezza:[60,80,1.3,'triangle',900],sedan:[52,90,1.4,'sawtooth',600],sport:[68,150,1.9,'sawtooth',1200],suv:[42,70,1.1,'sawtooth',480],cross:[50,120,1.7,'sawtooth',850],big:[34,60,.9,'square',420],mpv:[46,65,1,'triangle',650]};
+function engineUpdate(v,boost){if(!actx||!soundOn)return;const E=ENG[CARS[sel.car].type]||ENG.sedan;if(eng.type!==E[3])eng.type=E[3];const gearV=CARS[sel.car].type==='seal'?0:manual?Math.min(1,v/((player?player.stats.top:200)/3.6*GEARS[gear-1])):v%14/14;const f=E[0]+gearV*E[1]+v*E[2];eng.frequency.setTargetAtTime(f,actx.currentTime,.05);eng.e2.frequency.setTargetAtTime(f/2,actx.currentTime,.05);engFilter.frequency.setTargetAtTime(boost?1800:E[4]+v*8,actx.currentTime,.1)}
 function playCrash(vol){if(!actx||!soundOn)return;try{const b=actx.createBuffer(1,actx.sampleRate*.3,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=actx.createBufferSource();s.buffer=b;const g=actx.createGain();g.gain.value=vol*.5;s.connect(g).connect(bus('eng'));s.start()}catch(e){}}
 function beep(f,dur){if(!actx||!soundOn)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(bus('fx'));o.start();o.stop(actx.currentTime+dur)}catch(e){}}
 

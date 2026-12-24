@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tauke.xyz — Malaysian Business Simulation (PoC)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0b1120',
+            cardbg: '#111827',
+            cardhover: '#172033',
+            gold: '#f59e0b',
+            emeraldaccent: '#10b981',
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 2s infinite',
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(16, 185, 129, 0.5)' },
+              '50%': { boxShadow: '0 0 18px 2px rgba(16, 185, 129, 0.4)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      background-image: radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.06), transparent 35%),
+                        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.06), transparent 35%);
+    }
+    /* Custom scrollbar for dark fintech look */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Status Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand & Clock -->
+        <div class="flex items-center justify-between md:justify-start gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-extrabold text-lg">
+              T
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-lg tracking-tight text-white">Tauke<span class="text-amber-400">.xyz</span></span>
+                <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">PoC v0.1</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                <i class="fa-regular fa-clock text-amber-400"></i>
+                <span id="myt-clock">--:--:-- MYT</span>
+              </div>
+            </div>
+          </div>
+          <!-- Mobile Reset Button -->
+          <button onclick="openResetModal()" class="md:hidden text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-right"></i> Reset
+          </button>
+        </div>
+
+        <!-- Financial Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:flex md:items-center gap-2 sm:gap-4">
+          <!-- Cash Balance -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cash Balance</span>
+            <span id="top-cash" class="font-mono font-bold text-sm sm:text-base text-emerald-400 tabular-nums">RM 50,000.00</span>
+          </div>
+
+          <!-- Net Worth -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Net Worth</span>
+            <span id="top-networth" class="font-mono font-bold text-sm sm:text-base text-white tabular-nums">RM 65,000.00</span>
+          </div>
+
+          <!-- Economic Phase Badge -->
+          <div class="col-span-2 sm:col-span-1 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center justify-between gap-3">
+            <div class="flex flex-col">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Economy</span>
+              <span id="top-phase-badge" class="font-mono font-bold text-xs sm:text-sm text-amber-400">NORMAL (1.00×)</span>
+            </div>
+            <button onclick="simulateMarketTick(true)" title="Simulate Market Tick" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+              <i class="fa-solid fa-arrows-rotate text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Desktop Reset Button -->
+          <button onclick="openResetModal()" class="hidden md:flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition">
+            <i class="fa-solid fa-rotate-right"></i> Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-2 -mb-px no-scrollbar" aria-label="Tabs">
+        <button data-tab="buildings" class="tab-btn active-tab flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-map-location-dot"></i> Map / Buildings
+        </button>
+        <button data-tab="exchange" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-chart-line"></i> Exchange (Bursa)
+        </button>
+        <button data-tab="warehouse" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-warehouse"></i> Warehouse
+        </button>
+        <button data-tab="ledger" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-file-invoice-dollar"></i> Ledger (LHDN Audit)
+          <span id="ledger-count-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-slate-800 text-slate-300">1</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Quick Tip Banner -->
+    <div class="mb-6 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 via-slate-900/80 to-emerald-500/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2.5 text-slate-200">
+        <i class="fa-solid fa-bolt text-amber-400"></i>
+        <span><strong>PoC Fast-Forward Mode:</strong> Production & retail jobs run in <strong>10–20 seconds</strong> using lazy evaluation (<code class="font-mono text-amber-300 text-xs">NOW() &gt;= end_time</code>). All currency is stored in integer <code class="font-mono text-emerald-300 text-xs">sen</code>.</span>
+      </div>
+      <div class="flex items-center gap-2 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Persisted in localStorage</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: BUILDINGS / MAP -->
+    <section id="tab-buildings" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Klang Valley Industrial Map</h1>
+          <p class="text-sm text-slate-400">Manage your 6 building slots. Produce raw utilities, farm Musang King Durians, and retail to NPCs.</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl">
+          <span class="text-slate-400">Active Slots:</span>
+          <span id="slots-summary" class="text-white font-bold">1 / 6 Built</span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Admin Overhead:</span>
+          <span class="text-emerald-400 font-bold">0.0%</span>
+        </div>
+      </div>
+
+      <!-- 6 Building Slots Grid -->
+      <div id="buildings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- TAB 2: EXCHANGE (BURSA) -->
+    <section id="tab-exchange" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Bursa Komoditi Malaysia</h1>
+          <p class="text-sm text-slate-400">Buy inputs instantly from resting asks, or sell your warehouse stock (3% listing fee sink).</p>
+        </div>
+        <button onclick="simulateMarketTick(true)" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition flex items-center gap-2 shadow-lg shadow-amber-500/20">
+          <i class="fa-solid fa-arrows-rotate"></i> Simulate Market Tick
+        </button>
+      </div>
+
+      <!-- Commodity Selector -->
+      <div id="exchange-selector" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Order Book & Sell Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Resting Seller Asks -->
+        <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-amber-400"></i>
+                <span id="ob-title">Order Book — Electricity (TNB)</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Resting seller asks sorted by lowest price. Buying executes atomically.</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Market Avg</div>
+              <div id="ob-avg-price" class="font-mono font-bold text-amber-400 text-sm">RM 0.22</div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/60 border-b border-slate-800">
+                  <th class="py-3 px-4">Seller</th>
+                  <th class="py-3 px-4 text-right">Qty Available</th>
+                  <th class="py-3 px-4 text-right">Price / Unit</th>
+                  <th class="py-3 px-4 text-right">Quick Buy</th>
+                </tr>
+              </thead>
+              <tbody id="ob-asks-body" class="divide-y divide-slate-800/70 text-sm">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sell Panel -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-tag text-emerald-400"></i> Sell Stock
+              </h2>
+              <span class="text-xs font-mono text-slate-400">Fee: <strong class="text-rose-400">3.0%</strong></span>
+            </div>
+
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs">
+              <span class="text-slate-400">Available in Warehouse</span>
+              <span id="sell-available" class="font-mono font-bold text-white">0 units</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Quantity to Sell</label>
+              <div class="flex gap-2">
+                <input id="sell-qty-input" type="number" min="1" value="100" oninput="updateSellPreview()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 font-mono text-sm text-white focus:outline-none focus:border-amber-500" />
+                <button onclick="setSellMax()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">MAX</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Estimated Sale Breakdown</label>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1.5 text-xs font-mono">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Unit Price (Market Avg):</span>
+                  <span id="sell-unit-price" class="text-slate-200">RM 0.00</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Gross Proceeds:</span>
+                  <span id="sell-gross" class="text-emerald-400">RM 0.00</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Listing Fee (3% Sink):</span>
+                  <span id="sell-fee" class="text-rose-400">-RM 0.00</span>
+                </div>
+                <div class="border-t border-slate-800 pt-1.5 mt-1.5 flex justify-between font-bold text-sm">
+                  <span class="text-white">Net Credit:</span>
+                  <span id="sell-net" class="text-emerald-400">RM 0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="executeSellOrder()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+            <i class="fa-solid fa-money-bill-transfer"></i> Instant Sell on Bursa
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WAREHOUSE -->
+    <section id="tab-warehouse" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Warehouse Inventory</h1>
+          <p class="text-sm text-slate-400">Stock valued dynamically against live Bursa market average prices.</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 text-right">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Total Inventory Value</div>
+          <div id="warehouse-total-val" class="font-mono font-bold text-amber-400 text-base">RM 0.00</div>
+        </div>
+      </div>
+
+      <div id="warehouse-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 4: LEDGER (LHDN AUDIT) -->
+    <section id="tab-ledger" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Immutable Double-Entry Ledger</h1>
+          <p class="text-sm text-slate-400">Every single <code class="font-mono text-amber-300 text-xs">sen</code> entering or leaving your company is audited LHDN-style.</p>
+        </div>
+        <!-- Reconciliation Check Card -->
+        <div id="reconcile-card" class="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+          <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+          <div class="text-xs font-mono">
+            <div class="font-bold text-emerald-300">RECONCILIATION PASSED</div>
+            <div class="text-slate-300">SUM(ledger) == cash_sen (<span id="reconcile-val">5,000,000</span>)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-950 border-b border-slate-800">
+              <tr class="text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4">ID</th>
+                <th class="py-3 px-4">Timestamp (MYT)</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4">Description</th>
+                <th class="py-3 px-4 text-right">Amount (RM)</th>
+                <th class="py-3 px-4 text-right">Raw (sen)</th>
+                <th class="py-3 px-4 text-right">Running Bal</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body" class="divide-y divide-slate-800/70 text-xs font-mono">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Build Selection Modal -->
+  <div id="build-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-white">Construct New Building</h3>
+          <p class="text-xs text-slate-400">Choose a facility to build on Slot #<span id="build-slot-num">2</span></p>
+        </div>
+        <button onclick="closeBuildModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="build-options-grid" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-white">Reset Demo Data?</h3>
+          <p class="text-xs text-slate-400">This wipes localStorage and restarts with RM50,000.00.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200 transition">Cancel</button>
+        <button onclick="confirmResetDemo()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-bold text-white transition">Yes, Reset Game</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATIC CATALOG & CONSTANTS (All currency stored in integer sen!)
+    // =========================================================================
+    const STORAGE_KEY = 'tauke_xyz_poc_v1';
+
+    const RESOURCES = {
+      power: {
+        id: 'power',
+        name: 'Electricity (TNB)',
+        short: 'Power',
+        unit: 'kWh',
+        icon: 'fa-bolt',
+        color: 'text-amber-400',
+        bg: 'bg-amber-500/10',
+        border: 'border-amber-500/30',
+        basePriceSen: 22, // RM 0.22
+      },
+      water: {
+        id: 'water',
+        name: 'Air (Water)',
+        short: 'Water',
+        unit: 'L',
+        icon: 'fa-droplet',
+        color: 'text-sky-400',
+        bg: 'bg-sky-500/10',
+        border: 'border-sky-500/30',
+        basePriceSen: 25, // RM 0.25
+      },
+      durian: {
+        id: 'durian',
+        name: 'Musang King Durian',
+        short: 'Durian',
+        unit: 'kg',
+        icon: 'fa-seedling',
+        color: 'text-emerald-400',
+        bg: 'bg-emerald-500/10',
+        border: 'border-emerald-500/30',
+        basePriceSen: 280, // RM 2.80
+      }
+    };
+
+    const BUILDING_TYPES = {
+      power_plant: {
+        type: 'power_plant',
+        name: 'Power Plant (TNB)',
+        icon: 'fa-charging-station',
+        accent: 'amber',
+        desc: 'Generates raw Electricity using zero inputs.',
+        baseCostSen: 1200000, // RM 12,000
+        baseWageSen: 1500,    // RM 15.00 per PoC batch per level
+        durationSec: 10,      // Fast PoC timer
+        mode: 'produce',
+        output: { resource: 'power', qtyPerLevel: 100 },
+        inputsPerLevel: {}
+      },
+      water_pump: {
+        type: 'water_pump',
+        name: 'Water Pump (Air)',
+        icon: 'fa-faucet-drip',
+        accent: 'sky',
+        desc: 'Pumps clean water using zero inputs.',
+        baseCostSen: 1200000, // RM 12,000
+        baseWageSen: 1800,    // RM 18.00 per PoC batch per level
+        durationSec: 10,
+        mode: 'produce',
+        output: { resource: 'water', qtyPerLevel: 100 },
+        inputsPerLevel: {}
+      },
+      kebun_durian: {
+        type: 'kebun_durian',
+        name: 'Kebun Durian',
+        icon: 'fa-tree',
+        accent: 'emerald',
+        desc: 'Uses 200 Water + 100 Power to farm 100 kg Durian.',
+        baseCostSen: 1500000, // RM 15,000
+        baseWageSen: 12000,   // RM 120.00 per PoC batch per level
+        durationSec: 15,
+        mode: 'produce',
+        output: { resource: 'durian', qtyPerLevel: 100 },
+        inputsPerLevel: { water: 200, power: 100 }
+      },
+      gerai_buah: {
+        type: 'gerai_buah',
+        name: 'Gerai Buah (Retail)',
+        icon: 'fa-store',
+        accent: 'rose',
+        desc: 'Sells 100 kg Durian directly to NPCs for cash.',
+        baseCostSen: 1800000, // RM 18,000
+        baseWageSen: 8500,    // RM 85.00 per PoC batch per level
+        durationSec: 18,
+        mode: 'retail',
+        retailInput: { resource: 'durian', qtyPerLevel: 100 },
+        baseRetailPriceSen: 520 // RM 5.20 / kg base
+      }
+    };
+
+    const ECONOMIC_PHASES = [
+      { key: 'RECESSION', label: 'RECESSION', mult: 0.85, color: 'text-rose-400' },
+      { key: 'NORMAL',    label: 'NORMAL',    mult: 1.00, color: 'text-amber-400' },
+      { key: 'BOOM',      label: 'BOOM',      mult: 1.20, color: 'text-emerald-400' },
+    ];
+
+    const SELLER_NAMES = [
+      'Syarikat Tenaga Bhd', 'Air Selangor Corp', 'Raub Agro Sdn Bhd',
+      'Klang Valley Supply', 'Pahang Gold Orchards', 'Johor Logistics MY',
+      'Penang Utility Hub', 'Bintang Commodities'
+    ];
+
+    // =========================================================================
+    // 2. GAME STATE & PERSISTENCE
+    // =========================================================================
+    let state = null;
+    let selectedExchangeResource = 'power';
+    let pendingBuildSlotIndex = null;
+
+    function createInitialState() {
+      const now = Date.now();
+      const initialCashSen = 5000000; // RM 50,000.00
+      return {
+        companyName: 'Tauke.xyz',
+        cashSen: initialCashSen,
+        phaseIndex: 1, // NORMAL
+        nextLedgerId: 2,
+        inventory: {
+          power: 150,   // Give starter inputs so player can immediately click Produce!
+          water: 300,
+          durian: 0,
+        },
+        // 6 Building slots; Slot 0 starts with Level 1 Kebun Durian
+        slots: [
+          {
+            slotId: 1,
+            type: 'kebun_durian',
+            level: 1,
+            job: null // { startTime, endTime, durationSec, mode, outputQty, wageSen, grossRetailSen }
+          },
+          { slotId: 2, type: null, level: 0, job: null },
+          { slotId: 3, type: null, level: 0, job: null },
+          { slotId: 4, type: null, level: 0, job: null },
+          { slotId: 5, type: null, level: 0, job: null },
+          { slotId: 6, type: null, level: 0, job: null },
+        ],
+        market: {
+          power:  { avgSen: 22, asks: [] },
+          water:  { avgSen: 25, asks: [] },
+          durian: { avgSen: 280, asks: [] },
+        },
+        ledger: [
+          {
+            id: 1,
+            ts: now,
+            type: 'SEED_CAPITAL',
+            desc: 'Initial company registration capital (SSM)',
+            amountSen: initialCashSen,
+          }
+        ]
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+      state = createInitialState();
+      generateOrderBooks();
+      saveState();
+    }
+
+    // =========================================================================
+    // 3. HELPER FUNCTIONS (Formatting & Double-Entry Ledger)
+    // =========================================================================
+    function formatRM(sen) {
+      const sign = sen < 0 ? '-' : '';
+      const abs = Math.abs(sen) / 100;
+      return `${sign}RM ${abs.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatMYT(ts) {
+      return new Date(ts).toLocaleTimeString('en-MY', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function getPhase() {
+      return ECONOMIC_PHASES[state.phaseIndex] || ECONOMIC_PHASES[1];
+    }
+
+    // Always mutate cash exclusively through this function!
+    function recordLedgerEntry(type, desc, amountSen) {
+      state.cashSen += amountSen;
+      state.ledger.push({
+        id: state.nextLedgerId++,
+        ts: Date.now(),
+        type,
+        desc,
+        amountSen
+      });
+    }
+
+    function showToast(title, message, variant = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+        error:   'border-rose-500/40 bg-rose-950/90 text-rose-200',
+        info:    'border-amber-500/40 bg-amber-950/90 text-amber-200',
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error:   'fa-circle-exclamation text-rose-400',
+        info:    'fa-circle-info text-amber-400',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border ${colors[variant]} backdrop-blur-md rounded-xl p-3 shadow-xl flex items-start gap-2.5 text-xs transition-all duration-300 translate-y-2 opacity-0`;
+      el.innerHTML = `
+        <i class="fa-solid ${icons[variant]} mt-0.5 text-sm"></i>
+        <div class="flex-1">
+          <div class="font-bold text-white">${title}</div>
+          <div class="opacity-90 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function calcNetWorthSen() {
+      let invVal = 0;
+      for (const k of Object.keys(RESOURCES)) {
+        invVal += (state.inventory[k] || 0) * state.market[k].avgSen;
+      }
+      let buildingVal = 0;
+      for (const s of state.slots) {
+        if (s.type) {
+          const def = BUILDING_TYPES[s.type];
+          // Sum invested: baseCost + upgrades
+          for (let lv = 1; lv <= s.level; lv++) {
+            buildingVal += (lv === 1) ? def.baseCostSen : def.baseCostSen * (lv - 1);
+          }
+        }
+      }
+      return state.cashSen + invVal + buildingVal;
+    }
+
+    // =========================================================================
+    // 4. MARKET / EXCHANGE SIMULATION
+    // =========================================================================
+    function generateOrderBooks() {
+      const phase = getPhase();
+      for (const resKey of Object.keys(RESOURCES)) {
+        const res = RESOURCES[resKey];
+        const jitter = 0.94 + Math.random() * 0.12; // ±6%
+        const avgSen = Math.max(5, Math.round(res.basePriceSen * phase.mult * jitter));
+        const asks = [];
+        const askCount = 4;
+        for (let i = 0; i < askCount; i++) {
+          const priceSen = Math.max(5, Math.round(avgSen * (0.97 + i * 0.03 + (Math.random() * 0.02))));
+          const qty = resKey === 'durian'
+            ? (Math.floor(Math.random() * 6) + 2) * 50
+            : (Math.floor(Math.random() * 8) + 2) * 100;
+          asks.push({
+            id: `${resKey}-${Date.now()}-${i}`,
+            seller: SELLER_NAMES[Math.floor(Math.random() * SELLER_NAMES.length)],
+            qty,
+            priceSen
+          });
+        }
+        asks.sort((a, b) => a.priceSen - b.priceSen);
+        state.market[resKey] = { avgSen, asks };
+      }
+    }
+
+    function simulateMarketTick(showNotice = false) {
+      // Rotate or randomly pick phase
+      const roll = Math.random();
+      if (roll < 0.25) state.phaseIndex = 0;      // RECESSION
+      else if (roll < 0.70) state.phaseIndex = 1; // NORMAL
+      else state.phaseIndex = 2;                  // BOOM
+
+      generateOrderBooks();
+      saveState();
+      renderAll();
+      if (showNotice) {
+        const p = getPhase();
+        showToast('Market Tick Executed', `Economy is now in <strong>${p.label} (${p.mult.toFixed(2)}×)</strong>. Order book refreshed.`, 'info');
+      }
+    }
+
+    function buyFromAsk(resKey, askId, buyQty) {
+      const market = state.market[resKey];
+      const ask = market.asks.find(a => a.id === askId);
+      if (!ask) return;
+      const qty = Math.min(buyQty, ask.qty);
+      const totalCostSen = qty * ask.priceSen;
+
+      if (state.cashSen < totalCostSen) {
+        showToast('Insufficient Cash', `Need ${formatRM(totalCostSen)}, available ${formatRM(state.cashSen)}.`, 'error');
+        return;
+      }
+
+      ask.qty -= qty;
+      if (ask.qty <= 0) {
+        market.asks = market.asks.filter(a => a.id !== askId);
+      }
+      state.inventory[resKey] = (state.inventory[resKey] || 0) + qty;
+      recordLedgerEntry(
+        'EXCHANGE_BUY',
+        `Bought ${qty} ${RESOURCES[resKey].unit} ${RESOURCES[resKey].short} @ ${formatRM(ask.priceSen)}`,
+        -totalCostSen
+      );
+      saveState();
+      renderAll();
+      showToast('Order Filled', `Purchased ${qty} ${RESOURCES[resKey].unit} of ${RESOURCES[resKey].short}.`, 'success');
+    }
+
+    function setSellMax() {
+      const avail = state.inventory[selectedExchangeResource] || 0;
+      document.getElementById('sell-qty-input').value = avail > 0 ? avail : 1;
+      updateSellPreview();
+    }
+
+    function updateSellPreview() {
+      const res = RESOURCES[selectedExchangeResource];
+      const avail = state.inventory[selectedExchangeResource] || 0;
+      const qtyInput = Math.max(0, parseInt(document.getElementById('sell-qty-input').value || '0', 10));
+      const unitPriceSen = state.market[selectedExchangeResource].avgSen;
+      const grossSen = qtyInput * unitPriceSen;
+      const feeSen = Math.round(grossSen * 0.03); // 3% listing fee sink
+      const netSen = grossSen - feeSen;
+
+      document.getElementById('sell-available').textContent = `${avail.toLocaleString()} ${res.unit}`;
+      document.getElementById('sell-unit-price').textContent = formatRM(unitPriceSen);
+      document.getElementById('sell-gross').textContent = formatRM(grossSen);
+      document.getElementById('sell-fee').textContent = `-${formatRM(feeSen)}`;
+      document.getElementById('sell-net').textContent = formatRM(netSen);
+    }
+
+    function executeSellOrder() {
+      const res = RESOURCES[selectedExchangeResource];
+      const avail = state.inventory[selectedExchangeResource] || 0;
+      const qty = parseInt(document.getElementById('sell-qty-input').value || '0', 10);
+
+      if (!qty || qty <= 0) {
+        showToast('Invalid Quantity', 'Enter a positive quantity to sell.', 'error');
+        return;
+      }
+      if (qty > avail) {
+        showToast('Insufficient Stock', `You only own ${avail} ${res.unit} of ${res.short}.`, 'error');
+        return;
+      }
+
+      const unitPriceSen = state.market[selectedExchangeResource].avgSen;
+      const grossSen = qty * unitPriceSen;
+      const feeSen = Math.round(grossSen * 0.03);
+
+      state.inventory[selectedExchangeResource] -= qty;
+      recordLedgerEntry('EXCHANGE_SELL', `Sold ${qty} ${res.unit} ${res.short} @ ${formatRM(unitPriceSen)}`, grossSen);
+      recordLedgerEntry('LISTING_FEE', `3% Bursa fee for ${qty} ${res.short} sale`, -feeSen);
+
+      saveState();
+      renderAll();
+      showToast('Sold on Bursa', `Credited ${formatRM(grossSen - feeSen)} net after 3% fee.`, 'success');
+    }
+
+    // =========================================================================
+    // 5. BUILDINGS & LAZY EVALUATION JOBS
+    // =========================================================================
+    function openBuildModal(slotIndex) {
+      pendingBuildSlotIndex = slotIndex;
+      document.getElementById('build-slot-num').textContent = slotIndex + 1;
+      const grid = document.getElementById('build-options-grid');
+      grid.innerHTML = Object.values(BUILDING_TYPES).map(b => `
+        <div class="bg-slate-950/80 border border-slate-800 hover:border-amber-500/50 rounded-xl p-4 flex flex-col justify-between gap-4 transition">
+          <div>
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-amber-400">
+                <i class="fa-solid ${b.icon}"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-white text-sm">${b.name}</h4>
+                <div class="text-[11px] font-mono text-slate-400">Timer: ${b.durationSec}s (PoC)</div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400">${b.desc}</p>
+          </div>
+          <button onclick="constructBuilding('${b.type}')" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+            Build for ${formatRM(b.baseCostSen)}
+          </button>
+        </div>
+      `).join('');
+      const modal = document.getElementById('build-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBuildModal() {
+      const modal = document.getElementById('build-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingBuildSlotIndex = null;
+    }
+
+    function constructBuilding(type) {
+      if (pendingBuildSlotIndex === null) return;
+      const def = BUILDING_TYPES[type];
+      if (state.cashSen < def.baseCostSen) {
+        showToast('Insufficient Cash', `Need ${formatRM(def.baseCostSen)} to build ${def.name}.`, 'error');
+        return;
+      }
+      state.slots[pendingBuildSlotIndex] = {
+        slotId: pendingBuildSlotIndex + 1,
+        type,
+        level: 1,
+        job: null
+      };
+      recordLedgerEntry('BUILD_UPGRADE', `Constructed Level 1 ${def.name} (Slot #${pendingBuildSlotIndex + 1})`, -def.baseCostSen);
+      closeBuildModal();
+      saveState();
+      renderAll();
+      showToast('Building Constructed', `${def.name} is ready on Slot #${state.slots.findIndex(s => s.type === type) + 1}.`, 'success');
+    }
+
+    function getUpgradeCostSen(slot) {
+      const def = BUILDING_TYPES[slot.type];
+      // Formula: BaseCost * (NextLevel - 1) => Level 1->2 costs BaseCost * 1
+      return def.baseCostSen * slot.level;
+    }
+
+    function upgradeBuilding(slotIndex) {
+      const slot = state.slots[slotIndex];
+      if (!slot || !slot.type) return;
+      const def = BUILDING_TYPES[slot.type];
+      const costSen = getUpgradeCostSen(slot);
+      if (state.cashSen < costSen) {
+        showToast('Insufficient Cash', `Need ${formatRM(costSen)} to upgrade to Level ${slot.level + 1}.`, 'error');
+        return;
+      }
+      slot.level += 1;
+      recordLedgerEntry('BUILD_UPGRADE', `Upgraded ${def.name} to Level ${slot.level}`, -costSen);
+      saveState();
+      renderAll();
+      showToast('Upgraded!', `${def.name} is now Level ${slot.level} (${slot.level}× capacity).`, 'success');
+    }
+
+    function startJob(slotIndex) {
+      const slot = state.slots[slotIndex];
+      if (!slot || !slot.type || slot.job) return;
+      const def = BUILDING_TYPES[slot.type];
+      const wageSen = def.baseWageSen * slot.level;
+
+      if (state.cashSen < wageSen) {
+        showToast('Insufficient Cash', `Cannot pay upfront wages (${formatRM(wageSen)}).`, 'error');
+        return;
+      }
+
+      const now = Date.now();
+      if (def.mode === 'produce') {
+        // Verify inputs
+        for (const [resKey, perLvl] of Object.entries(def.inputsPerLevel)) {
+          const req = perLvl * slot.level;
+          if ((state.inventory[resKey] || 0) < req) {
+            showToast('Missing Inputs', `Need ${req} ${RESOURCES[resKey].unit} of ${RESOURCES[resKey].short}. Buy from Bursa!`, 'error');
+            return;
+          }
+        }
+        // Deduct inputs
+        for (const [resKey, perLvl] of Object.entries(def.inputsPerLevel)) {
+          state.inventory[resKey] -= perLvl * slot.level;
+        }
+        recordLedgerEntry('WAGES', `Upfront wages: ${def.name} Lv.${slot.level}`, -wageSen);
+        slot.job = {
+          mode: 'produce',
+          startTime: now,
+          endTime: now + def.durationSec * 1000,
+          durationSec: def.durationSec,
+          outputResource: def.output.resource,
+          outputQty: def.output.qtyPerLevel * slot.level,
+        };
+      } else {
+        // Retail mode
+        const resKey = def.retailInput.resource;
+        const reqQty = def.retailInput.qtyPerLevel * slot.level;
+        if ((state.inventory[resKey] || 0) < reqQty) {
+          showToast('Missing Stock', `Need ${reqQty} ${RESOURCES[resKey].unit} of ${RESOURCES[resKey].short} to stock stall.`, 'error');
+          return;
+        }
+        state.inventory[resKey] -= reqQty;
+        const phase = getPhase();
+        const retailUnitSen = Math.round(def.baseRetailPriceSen * phase.mult);
+        const grossRetailSen = reqQty * retailUnitSen;
+        recordLedgerEntry('WAGES', `Upfront wages: ${def.name} Lv.${slot.level}`, -wageSen);
+        slot.job = {
+          mode: 'retail',
+          startTime: now,
+          endTime: now + def.durationSec * 1000,
+          durationSec: def.durationSec,
+          soldQty: reqQty,
+          grossRetailSen,
+        };
+      }
+
+      saveState();
+      renderAll();
+      showToast('Job Started', `${def.name} will finish in ${def.durationSec}s (lazy evaluation).`, 'info');
+    }
+
+    // Atomic Collection (Lazy Evaluation Check: NOW >= end_time)
+    function collectJob(slotIndex) {
+      const slot = state.slots[slotIndex];
+      if (!slot || !slot.job) return;
+      const now = Date.now();
+      if (now < slot.job.endTime) {
+        showToast('Not Ready', 'Job is still in progress.', 'info');
+        return;
+      }
+
+      const job = slot.job;
+      const def = BUILDING_TYPES[slot.type];
+      if (job.mode === 'produce') {
+        state.inventory[job.outputResource] = (state.inventory[job.outputResource] || 0) + job.outputQty;
+        showToast('Collected!', `+${job.outputQty} ${RESOURCES[job.outputResource].unit} ${RESOURCES[job.outputResource].short} added to warehouse.`, 'success');
+      } else {
+        recordLedgerEntry('RETAIL_SALE', `Sold ${job.soldQty} kg Durian at ${def.name}`, job.grossRetailSen);
+        showToast('Retail Revenue!', `Collected ${formatRM(job.grossRetailSen)} from NPC customers.`, 'success');
+      }
+
+      slot.job = null;
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. RENDERING UI
+    // =========================================================================
+    function renderTopBar() {
+      const phase = getPhase();
+      document.getElementById('top-cash').textContent = formatRM(state.cashSen);
+      document.getElementById('top-networth').textContent = formatRM(calcNetWorthSen());
+      const badge = document.getElementById('top-phase-badge');
+      badge.textContent = `${phase.label} (${phase.mult.toFixed(2)}×)`;
+      badge.className = `font-mono font-bold text-xs sm:text-sm ${phase.color}`;
+      document.getElementById('ledger-count-badge').textContent = state.ledger.length;
+    }
+
+    function renderBuildings() {
+      const grid = document.getElementById('buildings-grid');
+      const builtCount = state.slots.filter(s => s.type !== null).length;
+      document.getElementById('slots-summary').textContent = `${builtCount} / 6 Built`;
+
+      const now = Date.now();
+      grid.innerHTML = state.slots.map((slot, idx) => {
+        if (!slot.type) {
+          return `
+            <div class="border-2 border-dashed border-slate-800 hover:border-amber-500/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center min-h-[240px] bg-slate-900/30 hover:bg-slate-900/60 transition group">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800/80 group-hover:bg-amber-500/20 text-slate-500 group-hover:text-amber-400 flex items-center justify-center text-xl mb-3 transition">
+                <i class="fa-solid fa-plus"></i>
+              </div>
+              <div class="font-bold text-slate-300 text-sm">Empty Slot #${slot.slotId}</div>
+              <p class="text-xs text-slate-500 mt-1 mb-4">Ready for construction</p>
+              <button onclick="openBuildModal(${idx})" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 font-semibold text-xs transition">
+                Build Facility
+              </button>
+            </div>
+          `;
+        }
+
+        const def = BUILDING_TYPES[slot.type];
+        const wageSen = def.baseWageSen * slot.level;
+        const upgradeCostSen = getUpgradeCostSen(slot);
+        let actionHTML = '';
+
+        if (slot.job) {
+          const remainingMs = Math.max(0, slot.job.endTime - now);
+          const isReady = remainingMs <= 0;
+          const pct = Math.min(100, Math.round(((now - slot.job.startTime) / (slot.job.endTime - slot.job.startTime)) * 100));
+          if (isReady) {
+            actionHTML = `
+              <div class="space-y-2">
+                <div class="flex justify-between text-xs font-mono text-emerald-400">
+                  <span>Status: READY</span><span>100%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-400 w-full"></div>
+                </div>
+                <button onclick="collectJob(${idx})" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition animate-pulse-glow flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-gift"></i> Collect / Claim
+                </button>
+              </div>
+            `;
+          } else {
+            const secLeft = (remainingMs / 1000).toFixed(1);
+            actionHTML = `
+              <div class="space-y-2" data-job-slot="${idx}">
+                <div class="flex justify-between text-xs font-mono text-amber-300">
+                  <span>${jobLabel(slot.job)}</span>
+                  <span class="job-timer">${secLeft}s</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="job-bar h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-200" style="width:${pct}%"></div>
+                </div>
+                <button disabled class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-400 font-semibold text-xs cursor-not-allowed">
+                  In Progress (Lazy Eval)
+                </button>
+              </div>
+            `;
+          }
+        } else {
+          const btnText = def.mode === 'produce'
+            ? `Produce ${def.output.qtyPerLevel * slot.level} ${RESOURCES[def.output.resource].unit} (${formatRM(wageSen)})`
+            : `Sell ${def.retailInput.qtyPerLevel * slot.level} kg (${formatRM(wageSen)})`;
+          actionHTML = `
+            <button onclick="startJob(${idx})" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-play"></i> ${btnText}
+            </button>
+          `;
+        }
+
+        const recipeLine = def.mode === 'produce'
+          ? (Object.keys(def.inputsPerLevel).length
+              ? Object.entries(def.inputsPerLevel).map(([k, v]) => `${v * slot.level} ${RESOURCES[k].short}`).join(' + ')
+              : 'No raw inputs')
+          : `${def.retailInput.qtyPerLevel * slot.level} kg Durian → NPC`;
+
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-lg text-amber-400">
+                    <i class="fa-solid ${def.icon}"></i>
+                  </div>
+                  <div>
+                    <div class="font-bold text-white text-sm">${def.name}</div>
+                    <div class="text-xs font-mono text-slate-400">Slot #${slot.slotId} · <span class="text-emerald-400 font-semibold">Lv.${slot.level}</span></div>
+                  </div>
+                </div>
+                <button onclick="upgradeBuilding(${idx})" title="Upgrade to Lv.${slot.level + 1}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-slate-200 transition">
+                  <i class="fa-solid fa-arrow-up text-amber-400 mr-1"></i>${formatRM(upgradeCostSen)}
+                </button>
+              </div>
+              <div class="mt-4 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Batch Input:</span>
+                  <span class="font-mono text-slate-200">${recipeLine}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Upfront Wage:</span>
+                  <span class="font-mono text-rose-400">${formatRM(wageSen)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Cycle Time:</span>
+                  <span class="font-mono text-amber-400">${def.durationSec}s</span>
+                </div>
+              </div>
+            </div>
+            ${actionHTML}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function jobLabel(job) {
+      return job.mode === 'produce'
+        ? `Producing ${job.outputQty} ${RESOURCES[job.outputResource].short}`
+        : `Retailing ${job.soldQty} kg Durian`;
+    }
+
+    function renderExchange() {
+      // Commodity selector cards
+      const sel = document.getElementById('exchange-selector');
+      sel.innerHTML = Object.values(RESOURCES).map(res => {
+        const isActive = res.id === selectedExchangeResource;
+        const mkt = state.market[res.id];
+        return `
+          <button onclick="selectExchangeResource('${res.id}')" class="text-left p-4 rounded-2xl border transition flex items-center justify-between ${isActive ? 'bg-slate-900 border-amber-500 shadow-lg shadow-amber-500/10' : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'}">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${res.bg} border ${res.border} flex items-center justify-center ${res.color}">
+                <i class="fa-solid ${res.icon}"></i>
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">${res.name}</div>
+                <div class="text-xs text-slate-400 font-mono">Owned: ${state.inventory[res.id] || 0} ${res.unit}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase text-slate-400">Avg</div>
+              <div class="font-mono font-bold text-amber-400 text-sm">${formatRM(mkt.avgSen)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Order book table
+      const res = RESOURCES[selectedExchangeResource];
+      const mkt = state.market[selectedExchangeResource];
+      document.getElementById('ob-title').textContent = `Order Book — ${res.name}`;
+      document.getElementById('ob-avg-price').textContent = formatRM(mkt.avgSen);
+
+      const tbody = document.getElementById('ob-asks-body');
+      if (!mkt.asks.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 text-sm">Order book empty. Click "Simulate Market Tick" to refresh liquidity.</td></tr>`;
+      } else {
+        tbody.innerHTML = mkt.asks.map(ask => {
+          const quickQty = Math.min(ask.qty, res.id === 'durian' ? 50 : 100);
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 font-medium text-slate-200">${ask.seller}</td>
+              <td class="py-3 px-4 text-right font-mono text-slate-300">${ask.qty.toLocaleString()} ${res.unit}</td>
+              <td class="py-3 px-4 text-right font-mono font-bold text-amber-400">${formatRM(ask.priceSen)}</td>
+              <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                <button onclick="buyFromAsk('${res.id}','${ask.id}',${quickQty})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/30 text-emerald-300 font-mono font-bold text-xs transition">
+                  Buy ${quickQty}
+                </button>
+                <button onclick="buyFromAsk('${res.id}','${ask.id}',${ask.qty})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs transition">
+                  All
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      updateSellPreview();
+    }
+
+    function selectExchangeResource(resKey) {
+      selectedExchangeResource = resKey;
+      renderExchange();
+    }
+
+    function renderWarehouse() {
+      const grid = document.getElementById('warehouse-grid');
+      let totalValSen = 0;
+      grid.innerHTML = Object.values(RESOURCES).map(res => {
+        const qty = state.inventory[res.id] || 0;
+        const avgSen = state.market[res.id].avgSen;
+        const valSen = qty * avgSen;
+        totalValSen += valSen;
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl ${res.bg} border ${res.border} flex items-center justify-center text-lg ${res.color}">
+                  <i class="fa-solid ${res.icon}"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-white text-sm">${res.name}</h3>
+                  <div class="text-xs text-slate-400 font-mono">Unit: ${res.unit}</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase text-slate-400">Qty</div>
+                <div class="font-mono font-extrabold text-xl text-white">${qty.toLocaleString()}</div>
+              </div>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs font-mono space-y-1">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Market Avg:</span>
+                <span class="text-slate-200">${formatRM(avgSen)}</span>
+              </div>
+              <div class="flex justify-between font-bold">
+                <span class="text-slate-400">Valuation:</span>
+                <span class="text-amber-400">${formatRM(valSen)}</span>
+              </div>
+            </div>
+            <button onclick="jumpToSell('${res.id}')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-chart-line"></i> Sell on Exchange
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('warehouse-total-val').textContent = formatRM(totalValSen);
+    }
+
+    function jumpToSell(resKey) {
+      selectedExchangeResource = resKey;
+      switchTab('exchange');
+      document.getElementById('sell-qty-input').value = Math.max(1, state.inventory[resKey] || 1);
+      updateSellPreview();
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById('ledger-body');
+      let runningSen = 0;
+      const rows = state.ledger.map(entry => {
+        runningSen += entry.amountSen;
+        return { ...entry, runningSen };
+      });
+
+      const isReconciled = runningSen === state.cashSen;
+      const recCard = document.getElementById('reconcile-card');
+      recCard.className = isReconciled
+        ? 'flex items-center gap-3 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10'
+        : 'flex items-center gap-3 px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10';
+      document.getElementById('reconcile-val').textContent = runningSen.toLocaleString();
+
+      tbody.innerHTML = rows.slice().reverse().map(r => {
+        const amtClass = r.amountSen >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const badgeColors = {
+          SEED_CAPITAL:  'bg-amber-500/20 text-amber-300',
+          WAGES:         'bg-rose-500/20 text-rose-300',
+          RETAIL_SALE:   'bg-emerald-500/20 text-emerald-300',
+          EXCHANGE_BUY:  'bg-sky-500/20 text-sky-300',
+          EXCHANGE_SELL: 'bg-emerald-500/20 text-emerald-300',
+          LISTING_FEE:   'bg-purple-500/20 text-purple-300',
+          BUILD_UPGRADE: 'bg-amber-500/20 text-amber-300',
+        };
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-2.5 px-4 text-slate-500">#${r.id}</td>
+            <td class="py-2.5 px-4 text-slate-400 whitespace-nowrap">${formatMYT(r.ts)}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeColors[r.type] || 'bg-slate-800 text-slate-300'}">${r.type}</span>
+            </td>
+            <td class="py-2.5 px-4 text-slate-200 font-sans text-xs">${r.desc}</td>
+            <td class="py-2.5 px-4 text-right font-bold whitespace-nowrap ${amtClass}">${r.amountSen >= 0 ? '+' : ''}${formatRM(r.amountSen)}</td>
+            <td class="py-2.5 px-4 text-right text-slate-400 whitespace-nowrap">${r.amountSen >= 0 ? '+' : ''}${r.amountSen.toLocaleString()}</td>
+            <td class="py-2.5 px-4 text-right text-white whitespace-nowrap">${formatRM(r.runningSen)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderTopBar();
+      renderBuildings();
+      renderExchange();
+      renderWarehouse();
+      renderLedger();
+    }
+
+    // =========================================================================
+    // 7. TABS, RESET & LIVE TIMERS
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition bg-slate-900 text-amber-400 border-b-2 border-amber-400'
+          : 'tab-btn flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-semibold whitespace-nowrap transition text-slate-400 hover:text-white hover:bg-slate-900/50';
+      });
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetDemo() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      generateOrderBooks();
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('Demo Reset', 'Fresh company created with RM 50,000.00 starting capital.', 'info');
+    }
+
+    // Fast UI loop only updates clock & visual countdown bars (does NOT mutate game state)
+    function startUITick() {
+      setInterval(() => {
+        document.getElementById('myt-clock').textContent = `${formatMYT(Date.now())} MYT`;
+
+        const now = Date.now();
+        let needsRerender = false;
+        state.slots.forEach((slot, idx) => {
+          if (slot.job) {
+            const container = document.querySelector(`[data-job-slot="${idx}"]`);
+            const remaining = Math.max(0, slot.job.endTime - now);
+            if (remaining <= 0 && container) {
+              needsRerender = true;
+            } else if (container) {
+              const pct = Math.min(100, Math.round(((now - slot.job.startTime) / (slot.job.endTime - slot.job.startTime)) * 100));
+              const timerEl = container.querySelector('.job-timer');
+              const barEl = container.querySelector('.job-bar');
+              if (timerEl) timerEl.textContent = `${(remaining / 1000).toFixed(1)}s`;
+              if (barEl) barEl.style.width = `${pct}%`;
+            }
+          }
+        });
+        if (needsRerender) renderBuildings();
+      }, 200);
+    }
+
+    // =========================================================================
+    // 8. INIT
+    // =========================================================================
+    window.onload = () => {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      loadState();
+      switchTab('buildings');
+      renderAll();
+      startUITick();
+    };
+  </script>
+</body>
+</html>
